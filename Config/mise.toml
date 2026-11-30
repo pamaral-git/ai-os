@@ -1,26 +1,34 @@
 [tools]
-bun = "latest"
-github-cli = "latest"
 go = "latest"
 node = "latest"
-pandoc = "latest"
 python = "latest"
-ripgrep = "latest"
-trivy = "latest"
-"github:mostlygeek/llama-swap" = "latest"
-uv = "latest"
-"llama.cpp" = { version = "latest", prerelease = true, version_prefix = "b" }
-cmake = "latest"
-typst = "latest"
-"github:can1357/oh-my-pi" = "latest"
-"github:opengrep/opengrep" = { version = "latest", bin = "opengrep" }
-gitleaks = "latest"
-agent-browser = "latest"
-"github:0xShug0/audio.cpp" = "latest"
 rust = "latest"
+
+bun = "latest"
+cmake = "latest"
+uv = "latest"
+xcodegen = "latest"
+
 bottom = "latest"
 oxker = "latest"
+pandoc = "latest"
+typst = "latest"
+ripgrep = "latest"
+gitleaks = "latest"
+trivy = "latest"
 herdr = "latest"
+github-cli = "latest"
+
+"cargo:firecrawl-local" = "latest"
+"github:can1357/oh-my-pi" = "latest"
+"github:opengrep/opengrep" = { version = "latest", bin = "opengrep" }
+
+"llama.cpp" = { version = "latest", prerelease = true, version_prefix = "b" }
+"github:mostlygeek/llama-swap" = "latest"
+"github:0xShug0/audio.cpp" = "latest"
+agent-browser = "latest"
+gallery-dl = "latest"
+"pipx:rapid-mlx" = "latest"
 
 [settings]
 auto_update = true
