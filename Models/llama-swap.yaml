@@ -14,8 +14,8 @@ macros:
   "conf": "/Users/pedroamaral/Documents/AI-Brain"
   "bin": "llama-server --ui-config-file ${conf}/llama-conf.json"
   "mmproj": "--image-min-tokens 1024 --mmproj ${root}"
-  "tool": "--tools all --agent --ui-mcp-proxy"
-  "stdio": "--mcp-servers-config ${conf}/.mcp.json"
+  "tool": "--tools all --allow-unauthenticated-tools --agent --ui-mcp-proxy --ui-mcp-proxy-allow-private-urls"
+  "stdio": "--mcp-servers-config ${conf}/mcp-stdio.json"
   "reason": "--flash-attn on --reasoning-preserve"
   "set": "--jinja -ngl 99 -t 4 -tb 4 -b 2048 --ctx-checkpoints 4"
   "1-ram": "-ub 1024 --cache-ram 512"
@@ -26,6 +26,8 @@ macros:
   "cache-q4": "--cache-type-k q4_0 --cache-type-v q4_0"
   "cache-q5": "--cache-type-k q5_1 --cache-type-v q5_1"
   "cache-q8": "--cache-type-k q8_0 --cache-type-v q8_0"
+  "mlx-cache-q8": "--kv-bits 8 --kv-group-size 64 --prompt-cache-size 4"
+
 
 models:
 
@@ -39,6 +41,18 @@ models:
     checkEndpoint: /health
     ttl: 0
     unloadTimeout: 35
+
+  audiocpp:
+    name: "Audio.cpp (Auto)"
+    description: "Speech and Voice"
+    cmd: audiocpp_server --config ${root}/audio-cpp/audio-cpp.json
+    proxy: http://127.0.0.1:8808
+    checkEndpoint: /health
+    capabilities:
+      in: [text, audio]
+      out: [text, audio]
+    ttl: 900
+    unloadTimeout: 50
 
   (ocr)cpm:
     name: "CPM OCR"
@@ -125,7 +139,7 @@ models:
         reasoning_budget: 20000
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/ling-3-tiny-heretic.gguf ${tool}
+      -m ${root}/ling-3-tiny-heretic.gguf ${tool} ${stdio}
       ${set} ${cache-q5} -c 70500 ${2-slot} ${1-ram}
     ttl: 1000
     unloadTimeout: 35
@@ -199,7 +213,7 @@ models:
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
       -m ${root}/qwen-3.5-4B-Uncensored-Q6K.gguf ${tool}
-      ${mmproj}/.mmproj-qwen-4b.gguf ${set} 
+      ${mmproj}/.mmproj-qwen-4b.gguf ${set}
       ${2-slot} ${1-ram} -c 70500 ${cache-q5}
     ttl: 900
     unloadTimeout: 30
@@ -237,7 +251,7 @@ models:
       in: [text, image, video]
       out: [text]
       tools: true
-      context: 95800
+      context: 85800
     filters:
       setParams:
         temperature: 0.6
@@ -251,7 +265,7 @@ models:
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
       -m ${root}/gemma-4-E4B-it-heretic.gguf ${tool}
       ${mmproj}/.mmproj-gemma-4-e4b.gguf ${1-ram}
-      ${set} -c 95800 ${cache-q8} ${1-slot}
+      ${set} -c 85800 ${cache-q8} ${1-slot} ${stdio}
     unloadTimeout: 70
 
   gemma4a:
@@ -273,7 +287,7 @@ models:
         presence_penalty: 0
         reasoning_budget: 12000
     cmd: |
-      ${bin} --host 127.0.0.1 --port ${PORT} ${2-ram}
+      ${bin} --host 127.0.0.1 --port ${PORT} -ub 512 --cache-ram 256
       -m ${root}/gemma-4-26B-A4B-it-heretic.Q4_K_S.gguf
       ${mmproj}/.mmproj-gemma-4.gguf ${tool}
       ${set} -c 49152 ${cache-q4} ${1-slot}
@@ -287,7 +301,7 @@ models:
       in: [text, image]
       out: [text]
       tools: true
-      context: 49900
+      context: 32000
     filters:
       setParams:
         temperature: 0.6
@@ -302,33 +316,6 @@ models:
       -m ${root}/Inkling-2-Mini-IQ4XS.gguf ${tool}
       ${mmproj}/.mmproj-Inkling-2-Mini-Q8_0.gguf
       -c 32000 ${cache-q8} ${1-slot} ${reason} ${2-ram}
-    unloadTimeout: 70
-
-  nanbeige:
-    name: "Nanbeige"
-    aliases: ["Nanbeige"]
-    description: "Nanbeige 3B Dense"
-    capabilities:
-      in: [text]
-      out: [text]
-      tools: true
-      context: 124000
-    filters:
-      setParams:
-        temperature: 0.6
-        top_p: 0.90
-        top_k: 40
-        min_p: 0.05
-        repeat_penalty: 1.0
-        presence_penalty: 0.15
-        reasoning_budget: 1536
-        chat_template_kwargs:
-          enable_thinking: true
-          reasoning_effort: "low"
-    cmd: |
-      ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/nanbeige-4.2-3B-ARA-heresy.gguf ${tool}
-      ${set} ${1-ram} -c 124000 ${cache-q5} ${4-slot} ${stdio}
     unloadTimeout: 70
 
   xspark:
@@ -358,13 +345,14 @@ models:
       ${set} -c 90800 ${cache-q8} ${1-ram} ${4-slot}
     unloadTimeout: 70
 
-  embgemma:
-    name: "EmbeddingGemma 2"
-    description: "Text embeddings 768 dimensions"
+  (emb)gemma:
+    name: "EmbeddingGemma 2 (740M)"
+    description: "Multimodal Embeddings (768 Dimensions)"
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT}
       -m "/Users/pedroamaral/Library/Application Support/DigUp/Models/embeddinggemma-2-Q8_0.gguf"
-      --embedding --pooling mean -ngl 99 --flash-attn on
+      --mmproj "/Users/pedroamaral/Library/Application Support/DigUp/Models/mmproj-embeddinggemma-2-Q8_0.gguf"
+      --embedding --pooling mean -ngl 99 --flash-attn on --image-min-tokens 1024
       -c 8192 -b 8192 -ub 8192 --parallel 1 -t 4 -tb 4 --no-webui
     ttl: 0
     unloadTimeout: 20
@@ -378,18 +366,18 @@ matrix:
     g4a: gemma4a
     q3a: qwen3a
     afm: apple
-    emb: embgemma
+    aux: audiocpp
     c1b: cpm1bvl
     c2b: cpm2b
     q4b: qwen4b
     x4b: xspark
-    n3b: nanbeige
+    1em: (emb)gemma
     1vr: (ocr)surya
     2vr: (ocr)cpm
 
   sets:
-    low: "emb & (1vr | 2vr) & afm"
-    tiny: "+low & c1b & (n3b | c2b)"
-    smol: "+low & (q4b | x4b | n3b)"
-    moe: "l1a | g4a | q3a | g4e"
+    low: "aux & 1em & (1vr | 2vr) & afm"
+    tiny: "+low & c1b & c2b"
+    smol: "+low & (q4b | x4b)"
+    moe: "ink | l1a | g4a | q3a | g4e"
     chat: "+low & (l2a | q4b)"
