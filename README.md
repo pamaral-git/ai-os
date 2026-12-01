@@ -26,5 +26,6 @@ Selfhosted AI Operating/Orchestration System that underlies all of my work.
 | `Models` | Local AI Models |
 | `Prompts` | Prompts for Basic AI |
 | `Scripts` | Execution Command Scripts |
+| `Shortcuts` | Apple Shortcuts Binaries |
 | `Skills` | Skills for AI Customisation |
 | `Subagents` | Subagents Individual Toolkits |
