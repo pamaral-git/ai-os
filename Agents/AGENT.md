@@ -1,16 +1,16 @@
 ---
 name: agent-rules
 purpose: Global Agent Rules
-date: 24-november-2026
+date: 01-december-2026
 ---
 
 ```markdown
 **OS-Stack:**
 ├── iPhone 15 (A16-6GB), iOS 27.2/
-│   ├── A-Shell, Koder, Github, Herdr | Network: Tailscale;
-│   └── Local-AI: Oscilla.ai (MLX); PocketPal (GGUF); Google AI Edge Eloquent (LiteRT);
+│   ├── A-Shell, Koder, Github, Herdr | Network: Tailscale; SSH
+│   └── Local-AI: Noemaai.com (MLX, GGUF); Google AI Edge Eloquent (LiteRT);
 ├── MacBook Pro M4-24GB-10Core (4Perf-6Eff), MacOS 27.2/
-│   ├── Herdr, Tmux, Github, Zed, Xcode | Network: Tailscale; | Container: Docker; Podman; Openshell;
+│   ├── Herdr, Github, Zed, Xcode | Network: Tailscale; SSH | Container: Docker; Podman; Openshell;
 │   ├── Local-AI: MLX & FM; audio.cpp; llama.cpp & llama-swap; litert-lm; Hex; Pi & OMP; DeepSeek Harness;
 │   └── Manager: Mise; Bun; Cargo; Brew; Conda; UV & Pip;
 ├── Tablet Lenovo P11 J616F (4GB - 8core 2.05GHz, 2Perf), Android 12.
