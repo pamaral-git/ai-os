@@ -1,0 +1,74 @@
+{
+  "mcpServers": {
+    "SearXNG-engine": {
+  		"command": "python3",
+  		"args": ["-m", "mcp_server_searxng"],
+  		"env": {
+  			"SEARXNG_URL": "http://localhost:8888"
+         	 },
+  	"SearXNG-MCP": {
+  		"url": "http://localhost:8765/mcp",
+  		"headers": {
+  			"Content-Type": "application/json",
+  			"Accept": "application/json, text/event-stream"
+  			},
+  		"useProxy": false
+  		}
+      },
+      "DuckDuckGo": {
+    		"command": "docker",
+    		"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+    				"--label",	"com.docker.compose.project=mcp",	"--label",
+          	"com.docker.compose.service=duckduckgo",	"mcp/duckduckgo"]
+    		},
+      "Thinking": {
+  			"command": "docker",
+  			"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+  				"--label",	"com.docker.compose.project=mcp",	"--label",
+  				"com.docker.compose.service=thinking", "mcp/sequentialthinking"]
+  		},
+      "Repomix": {
+        "type": "stdio",
+        "command": "bun",
+        "args": ["-y", "repomix", "--mcp"]
+      },
+      "Context-Local": {
+          "command": "bun",
+          "args": ["/Users/pedroamaral/.bun/bin/context", "serve", "--http", "8760"]
+       },
+       "Browser": {
+    			"type": "stdio",
+    			"command": "node",
+    			"args": ["~/.agents/browser-mcp/node_modules/@browsermcp/mcp/dist/index.js"]
+    		},
+        "Agent-Browser": {
+            "command": "agent-browser",
+            "args": ["mcp", "--tools", "all"]
+        },
+        "Web": {
+    			"command": "docker",
+    			"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+    				"--label",	"com.docker.compose.project=mcp",	"--label",
+    				"com.docker.compose.service=fetch", "mcp/fetch"]
+    		},
+    		"Wikipedia": {
+        	"command": "docker",
+        	"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+        		"--label",	"com.docker.compose.project=mcp",	"--label",
+        		"com.docker.compose.service=wikipedia", "mcp/wikipedia-mcp"]
+        },
+    		"Youtube": {
+        	"command": "docker",
+        	"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+        		"--label",	"com.docker.compose.project=mcp",	"--label",
+        		"com.docker.compose.service=youtube", "mcp/youtube-transcript"]
+        },
+        "Checklist": {
+            "type": "stdio",
+            "command": "docker",
+             	"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+             		"--label",	"com.docker.compose.project=mcp",	"--label",
+                "com.docker.compose.service=checklist", "mayurkakade/mcp-server:latest", "--mode=backend"]
+        }
+    }
+}
