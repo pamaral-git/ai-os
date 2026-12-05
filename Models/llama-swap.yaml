@@ -12,6 +12,8 @@ includeAliasesInList: false
 macros:
   "root": "/Users/pedroamaral/models"
   "conf": "/Users/pedroamaral/Documents/AI-Brain"
+  "mlx": "rapid-mlx serve ${root}/mlx"
+  "mflux": "/Users/pedroamaral/.local/share/uv/tools/mflux/bin/python ${root}/mlx/mflux-server.py"
   "bin": "llama-server --ui-config-file ${conf}/llama-conf.json --cors-origins ${env.LLAMA_CORS_ORIGINS}"
   "mmproj": "--image-min-tokens 1024 --mmproj ${root}"
   "tool": "--tools all --allow-unauthenticated-tools --agent --ui-mcp-proxy --ui-mcp-proxy-allow-private-urls"
@@ -52,6 +54,27 @@ models:
       out: [text, audio]
     ttl: 900
     unloadTimeout: 50
+
+# - MLX INFERENCE ENGINE + RAPID-MLX + MFLUX
+  (img)qwen:
+    name: "Qwen Image 2.1 Turbo"
+    aliases: ["Qwen-Image"]
+    proxy: http://127.0.0.1:${PORT}
+    checkEndpoint: /health
+    description: "7B Dense Text to Image Model"
+    capabilities:
+      in: [text]
+      out: [image]
+      tools: false
+    cmd: |
+      ${mflux}
+      --model ${root}/mlx/qwen-image-2-1-turbo-mflux-q6
+      --base-model qwen-image-2.1-turbo
+      --served-model-name Qwen-Image
+      --cache-limit-gb 2
+      --host 127.0.0.1 --port ${PORT}
+    ttl: 600
+    unloadTimeout: 30
 
 # - MIXTURE OF EXPERT MODELS SECTION
   inkling:
@@ -321,8 +344,8 @@ models:
     unloadTimeout: 50
 
   (emb)gemma:
-    name: "EmbeddingGemma 2 (740M)"
-    description: "Multimodal Embeddings (768 Dimensions)"
+    name: "EmbeddingGemma 2"
+    description: "Multimodal Gemma Embeddings"
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT}
       -m "/Users/pedroamaral/Library/Application Support/DigUp/Models/embeddinggemma-2-Q8_0.gguf"
@@ -396,6 +419,7 @@ matrix:
     c1b: minicpmV
     m2b: mobilellm
     afm: (fm)apple
+    img: (img)qwen
     asr: (asr)audiocpp
     emb: (emb)gemma
     sur: (ocr)surya
@@ -404,6 +428,6 @@ matrix:
   sets:
     alt: "afm & asr"
     aid: "emb & (sur | cpr) & +alt"
-    exp: "+alt & ink | lfm | qwn | flt | qwe | gem"
+    exp: "+alt & ink | lfm | qwn | flt | qwe | gem | img"
     xxs: "+aid & (c1b & m2b) | g4e"
     xxm: "+alt & (lng | cpm)"

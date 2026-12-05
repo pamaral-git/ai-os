@@ -5,13 +5,13 @@
   "device": 0,
   "threads": 4,
   "lazy_load": true,
-  "max_loaded_models": 1,
+  "max_loaded_models": 2,
   "idle_unload_ms": 120000,
   "min_free_memory_mb": 2048,
   "models": [
     {
       "id": "qwen3-tts-0.6b",
-      "display_name": "Qwen 3 TTS - 0.6B",
+      "display_name": "Qwen 3 TTS (0.6B)",
       "family": "qwen3_tts",
       "path": "/Users/pedroamaral/models/audio-cpp/qwen3-tts-12hz-0.6b-base-q8_0.gguf",
       "task": "tts",
@@ -19,7 +19,7 @@
     },
     {
       "id": "ming3-tts-0.5b",
-      "display_name": "Ming 3 TTS - 0.5B",
+      "display_name": "Ming 3 TTS (0.5B)",
       "family": "ming3_tts",
       "path": "/Users/pedroamaral/models/audio-cpp/ming-3.0-tts-0.5b-q8_0.gguf",
       "task": "tts",
@@ -29,11 +29,14 @@
         "UK_George",
         "US_Emma",
         "UK_Charlotte"
-      ]
+      ],
+      "default_voice_preset": {
+        "voice_id": "US_Emma"
+      }
     },
     {
       "id": "breeze-tts",
-      "display_name": "Breeze 2",
+      "display_name": "Breeze 2 TTS",
       "family": "breeze_tts",
       "path": "/Users/pedroamaral/models/audio-cpp/breeze-4bit/model.safetensors",
       "task": "vdes",
@@ -47,9 +50,7 @@
       "path": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/model.safetensors",
       "task": "tts",
       "mode": "offline",
-      "builtin_voices": [
-        ""
-      ]
+      "language": "en"
     },
     {
       "id": "phonon-pt",
@@ -58,9 +59,33 @@
       "path": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m-pt/model.safetensors",
       "task": "tts",
       "mode": "offline",
+      "language": "pt"
+    },
+    {
+      "id": "lfm3-tts",
+      "display_name": "LFM 3 Audio (TTS)",
+      "family": "lfm3_audio",
+      "path": "/Users/pedroamaral/models/audio-cpp/liquid-3-audio/lfm-3-audio-2b.gguf",
+      "task": "tts",
+      "mode": "streaming",
+      "language": "en",
       "builtin_voices": [
-        ""
+        "american_english_female",
+        "american_english_male",
+        "british_english_female",
+        "british_english_male",
+        "portuguese_female",
+        "portuguese_male"
       ]
+    },
+    {
+      "id": "lfm3-asr",
+      "display_name": "LFM 3 Audio (ASR)",
+      "family": "lfm3_audio",
+      "path": "/Users/pedroamaral/models/audio-cpp/liquid-3-audio/lfm-3-audio-2b.gguf",
+      "task": "asr",
+      "mode": "offline",
+      "language": "auto"
     },
     {
       "id": "cohere-asr",
