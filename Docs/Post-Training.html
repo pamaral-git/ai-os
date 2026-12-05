@@ -291,6 +291,7 @@ pre code{background:none;padding:0;color:inherit}
         <button type="button" class="mobile-nav-btn" data-sec="roadmap">Roadmap</button>
         <button type="button" class="mobile-nav-btn" data-sec="distill">Distill</button>
         <button type="button" class="mobile-nav-btn" data-sec="lora">LoRA Library</button>
+        <button type="button" class="mobile-nav-btn" data-sec="trainer">Trainer</button>
         <button type="button" class="mobile-nav-btn" data-sec="datasets">Datasets</button>
         <button type="button" class="mobile-nav-btn" data-sec="idle">Idle Compute</button>
         <button type="button" class="mobile-nav-btn" data-sec="proprietary">Proprietary</button>
@@ -313,6 +314,7 @@ pre code{background:none;padding:0;color:inherit}
           <button type="button" class="nav-btn" data-sec="roadmap">Roadmap</button>
           <button type="button" class="nav-btn" data-sec="distill">Distill</button>
           <button type="button" class="nav-btn" data-sec="lora">LoRA Library</button>
+          <button type="button" class="nav-btn" data-sec="trainer">Trainer</button>
           <button type="button" class="nav-btn" data-sec="datasets">Datasets</button>
           <button type="button" class="nav-btn" data-sec="idle">Idle Compute</button>
           <button type="button" class="nav-btn" data-sec="proprietary">Proprietary</button>
@@ -929,6 +931,931 @@ for i in [0, 1, 2]:
     print("----", ds[i]["id"], ds[i]["category"])
     print(ds[i]["messages"][1]["content"][:200])
     print(ds[i]["messages"][-1]["content"][:400])</code></pre>
+</article>
+</template>
+
+
+<template id="tpl-trainer">
+<article>
+<div class="kicker">Trainer · Audit &amp; Execution Matrix · synced from trainer.md</div>
+<h1 class="page-title">LoRA Fine-Tuning Audit &amp; Execution Matrix</h1>
+<p class="page-lede">The working guide behind the LoRA Library: hardware guardrails, the model audit, what is already trained, what is stalled, and the exact commands and batch scripts that run the queue on the M4. Everything here is copy-paste with real paths.</p>
+
+<div class="callout"><p><strong>Orientation.</strong> One training run at a time on 24 GB unified memory. Gradient checkpointing (<code>--grad-checkpoint</code>) is mandatory for models at or above 3B to avoid Metal OOM (<code>kIOGPUCommandBufferCallbackErrorOutOfMemory</code>). Sequence length is capped at 1,024 for 3B+ models. Sequential execution only, to prevent VRAM competition and thermal throttling while away from home.</p></div>
+
+<h2 class="section-h2">1 · Environment &amp; Hardware Guardrails</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Host System</td><td>Apple Silicon Mac (10 cores: 4P + 6E, 24 GB Unified Memory)</td></tr>
+<tr><td>Storage Target</td><td><code>/Volumes/X-Drive/models</code> and <code>/Volumes/X-Drive/models/LoRA</code></td></tr>
+<tr><td>Framework</td><td>Native MLX (<code>mlx-lm</code> 0.32.2, <code>mlx</code> 0.32.4)</td></tr>
+</tbody></table></div>
+
+<h2 class="section-h2">2 · Model Audit — /Volumes/X-Drive/models</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th>Model</th><th>Architecture</th><th>Status</th><th>Notes</th></tr>
+<tr><td><code>granite-4.0-h</code></td><td>GraniteMoeHybrid (350M)</td><td><span class="pill-pass">Ready to Train</span></td><td>Verified. Lightweight, fast (~4.8s/iter). Fits easily in memory.</td></tr>
+<tr><td><code>lfm450</code></td><td>Lfm2ForCausalLM (~450M)</td><td><span class="pill-pass">Ready / Partially Trained</span></td><td>3 adapters already completed in <code>/Volumes/X-Drive/models/LoRA</code>.</td></tr>
+<tr><td><code>nanb3</code></td><td>NanbeigeForCausalLM (3B / recurrent)</td><td><span class="pill-pass">Ready with Safeguards</span></td><td>Verified with <code>--trust-remote-code --grad-checkpoint --max-seq-length 1024</code>.</td></tr>
+<tr><td><code>open-elm</code></td><td>OpenELMForCausalLM (3B)</td><td><span class="pill-fail">Blocked</span></td><td>Missing tokenizer files in folder; upstream <code>configuration_openelm.py</code> rejects <code>use_cache</code> in modern transformers.</td></tr>
+<tr><td><code>MiniCPM-V-4.7-1B</code></td><td>minicpmv4_7 (VLM)</td><td><span class="pill-fail">Skipped</span></td><td>Vision-language architecture requires <code>mlx-vlm</code>, not supported by raw <code>mlx_lm.lora</code>.</td></tr>
+<tr><td><code>lfm3-1.7b</code> &amp; <code>lfm3-2b</code></td><td>LFM3</td><td><span class="pill-fail">Excluded</span></td><td>Skipped per user directive.</td></tr>
+</tbody></table></div>
+
+<h2 class="section-h2">3 · Existing vs. Pending Fine-tunes</h2>
+<h3 class="section-h3">Completed adapters — /Volumes/X-Drive/models/LoRA</h3>
+<ul class="checklist prose">
+<li><code>lfm450-SFT_agentic_reasoning</code> (600 iters) — Complete</li>
+<li><code>lfm450-SFT_liquid_Phone_tools</code> (600 iters) — Complete</li>
+<li><code>lfm450-software-code</code> (900 iters) — Complete</li>
+<li><code>lfm3-1.7b-Software-coding</code> (900 iters) — Complete (LFM3)</li>
+</ul>
+
+<h3 class="section-h3">Stalled / incomplete — run these next</h3>
+<div class="table-wrap"><table><tbody>
+<tr><th>Adapter</th><th>Model</th><th>Dataset</th><th>Status</th><th>Safe config</th></tr>
+<tr><td><code>nanb3-ccore-3js</code></td><td><code>/Volumes/X-Drive/models/nanb3</code></td><td><code>/Users/pedroamaral/Documents/Datasets/SFT/Ccore-3js-3d</code> (6,957 samples)</td><td>Previous run stalled with only <code>adapter_config.json</code> due to Metal OOM</td><td><code>--batch-size 1 --grad-accumulation-steps 4 --grad-checkpoint --max-seq-length 1024 --learning-rate 7e-6 --iters 1300 --trust-remote-code</code></td></tr>
+<tr><td><code>nanb3-agentic-finance</code></td><td><code>/Volumes/X-Drive/models/nanb3</code></td><td><code>/Users/pedroamaral/Documents/Datasets/SFT/Nvidia-agentic-finance</code> (7,090 samples)</td><td>Queued in shell history, not yet executed</td><td>Same safe config as above</td></tr>
+</tbody></table></div>
+
+<h3 class="section-h3">New recommended fine-tunes</h3>
+<div class="table-wrap"><table><tbody>
+<tr><th>Adapter</th><th>Model</th><th>Dataset</th><th>Config</th></tr>
+<tr><td><code>granite-4.0-h-apple</code></td><td><code>/Volumes/X-Drive/models/granite-4.0-h</code></td><td><code>/Users/pedroamaral/Documents/Datasets/SFT/Apple</code> (9,139 samples)</td><td><code>--batch-size 2 --grad-accumulation-steps 2 --learning-rate 1e-5 --iters 600</code></td></tr>
+<tr><td><code>granite-4.0-h-software-coding</code></td><td><code>/Volumes/X-Drive/models/granite-4.0-h</code></td><td><code>/Users/pedroamaral/Documents/Datasets/SFT/Software-coding</code> (1,500 samples)</td><td>Same config as above</td></tr>
+<tr><td><code>lfm450-apple</code></td><td><code>/Volumes/X-Drive/models/lfm450</code></td><td><code>/Users/pedroamaral/Documents/Datasets/SFT/Apple</code> (9,139 samples)</td><td>Same config as above</td></tr>
+</tbody></table></div>
+
+<h2 class="section-h2">4 · Snippets — smoke tests before a real run</h2>
+<p style="font-size: 1rem; color: var(--color-secondary);">Each of these trains a single iteration into <code>/tmp</code> to verify the model loads and the flags are accepted, before committing hours to a full run.</p>
+<div class="panel" style="margin-top: 1rem;"><h3 class="section-h3" style="margin-top:0">nanb3 with grad-checkpoint + seq 1024 (the safe 3B config)</h3><pre><code>
+python3 -m mlx_lm.lora \
+  --model /Volumes/X-Drive/models/nanb3 \
+  --data /Users/pedroamaral/Documents/Datasets/SFT/Ccore-3js-3d \
+  --trust-remote-code \
+  --train --iters 1 --batch-size 1 \
+  --grad-checkpoint \
+  --max-seq-length 1024 \
+  --adapter-path /tmp/test-nanb3-gc
+</code></pre></div>
+<div class="panel" style="margin-top: 1rem;"><h3 class="section-h3" style="margin-top:0">nanb3 without grad-checkpoint (expect Metal OOM on 3B)</h3><pre><code>
+python3 -m mlx_lm.lora \
+  --model /Volumes/X-Drive/models/nanb3 \
+  --data /Users/pedroamaral/Documents/Datasets/SFT/Ccore-3js-3d \
+  --trust-remote-code \
+  --train --iters 1 --batch-size 1 \
+  --adapter-path /tmp/test-lora
+</code></pre></div>
+<div class="panel" style="margin-top: 1rem;"><h3 class="section-h3" style="margin-top:0">granite-4.0-h smoke test</h3><pre><code>
+python3 -m mlx_lm.lora \
+  --model /Volumes/X-Drive/models/granite-4.0-h \
+  --data /Users/pedroamaral/Documents/Datasets/SFT/Software-coding \
+  --train --iters 1 --batch-size 1 \
+  --adapter-path /tmp/test-granite
+</code></pre></div>
+<div class="panel" style="margin-top: 1rem;"><h3 class="section-h3" style="margin-top:0">antidoom_mlx.py smoke test on granite-4.0-h</h3><pre><code>
+python3 /Users/pedroamaral/.gemini/antigravity/brain/1e1ea9a8-efbd-441a-a5d8-b99dfb535a0f/scratch/antidoom_mlx.py \
+  --model /Volumes/X-Drive/models/granite-4.0-h \
+  --adapter-dir /tmp/test-antidoom \
+  --max-prompts 20 --target-pairs 4 --max-new-tokens 512 --max-gen-minutes 1.0 \
+  --min-repeats 3 --min-total-repeated 24 --max-steps 5 --grad-accum 1
+</code></pre></div>
+
+<h2 class="section-h2">5 · SFT LoRA — batch runner (Batch 1)</h2>
+<p style="font-size: 1rem; color: var(--color-secondary);">Runs the five SFT jobs sequentially, skipping any adapter that already has <code>adapters.safetensors</code>, logging to a summary file. Fast models first, then Nanbeige 3B with the safe config. Sleeps 5s between runs to let unified memory settle.</p>
+<pre><code>
+#!/usr/bin/env bash
+set -u
+
+LOG_DIR="/Users/pedroamaral/.gemini/antigravity/brain/1e1ea9a8-efbd-441a-a5d8-b99dfb535a0f/scratch/logs"
+mkdir -p "$LOG_DIR"
+SUMMARY_LOG="$LOG_DIR/batch1_summary.log"
+
+run_job() {
+  local name="$1"
+  local model="$2"
+  local data="$3"
+  local adapter_path="$4"
+  shift 4
+
+  if [ -f "$adapter_path/adapters.safetensors" ]; then
+    echo "[$(date -u +%FT%TZ)] SKIP $name (adapters.safetensors already exists)" | tee -a "$SUMMARY_LOG"
+    return 0
+  fi
+
+  echo "[$(date -u +%FT%TZ)] START $name" | tee -a "$SUMMARY_LOG"
+  mlx_lm.lora \
+    --model "$model" \
+    --data "$data" \
+    --adapter-path "$adapter_path" \
+    --train --mask-prompt \
+    "$@" &gt; "$LOG_DIR/${name}.log" 2&gt;&amp;1
+  local rc=$?
+
+  if [ $rc -eq 0 ] &amp;&amp; [ -f "$adapter_path/adapters.safetensors" ]; then
+    echo "[$(date -u +%FT%TZ)] DONE $name (rc=$rc)" | tee -a "$SUMMARY_LOG"
+  else
+    echo "[$(date -u +%FT%TZ)] FAIL $name (rc=$rc) - see $LOG_DIR/${name}.log" | tee -a "$SUMMARY_LOG"
+  fi
+
+  # Pause briefly between runs to let Metal/Unified Memory settle
+  sleep 5
+}
+
+echo "[$(date -u +%FT%TZ)] === Starting Batch 1 (SFT LoRA) ===" | tee "$SUMMARY_LOG"
+
+# 1. Fast models first (Granite 4.0 H 350M &amp; LFM2-450M)
+run_job "granite-4.0-h-apple" \
+  "/Volumes/X-Drive/models/granite-4.0-h" \
+  "/Users/pedroamaral/Documents/Datasets/SFT/Apple" \
+  "/Volumes/X-Drive/models/LoRA/granite-4.0-h-apple" \
+  --iters 600 --batch-size 2 --grad-accumulation-steps 2 --learning-rate 1e-5 \
+  --steps-per-eval 100 --save-every 100 --steps-per-report 10
+
+run_job "granite-4.0-h-software-coding" \
+  "/Volumes/X-Drive/models/granite-4.0-h" \
+  "/Users/pedroamaral/Documents/Datasets/SFT/Software-coding" \
+  "/Volumes/X-Drive/models/LoRA/granite-4.0-h-software-coding" \
+  --iters 600 --batch-size 2 --grad-accumulation-steps 2 --learning-rate 1e-5 \
+  --steps-per-eval 100 --save-every 100 --steps-per-report 10
+
+run_job "lfm450-apple" \
+  "/Volumes/X-Drive/models/lfm450" \
+  "/Users/pedroamaral/Documents/Datasets/SFT/Apple" \
+  "/Volumes/X-Drive/models/LoRA/lfm450-apple" \
+  --iters 600 --batch-size 2 --grad-accumulation-steps 1 --learning-rate 1e-5 \
+  --steps-per-eval 100 --save-every 100 --steps-per-report 10
+
+# 2. Nanbeige 3B (requires trust-remote-code + grad-checkpoint + seq_len 1024 on 24GB RAM)
+run_job "nanb3-ccore-3js" \
+  "/Volumes/X-Drive/models/nanb3" \
+  "/Users/pedroamaral/Documents/Datasets/SFT/Ccore-3js-3d" \
+  "/Volumes/X-Drive/models/LoRA/nanb3-ccore-3js" \
+  --iters 1300 --batch-size 1 --grad-accumulation-steps 4 --learning-rate 7e-6 \
+  --grad-checkpoint --max-seq-length 1024 --trust-remote-code \
+  --steps-per-eval 200 --save-every 100 --steps-per-report 10
+
+run_job "nanb3-agentic-finance" \
+  "/Volumes/X-Drive/models/nanb3" \
+  "/Users/pedroamaral/Documents/Datasets/SFT/Nvidia-agentic-finance" \
+  "/Volumes/X-Drive/models/LoRA/nanb3-agentic-finance" \
+  --iters 1300 --batch-size 1 --grad-accumulation-steps 4 --learning-rate 7e-6 \
+  --grad-checkpoint --max-seq-length 1024 --trust-remote-code \
+  --steps-per-eval 200 --save-every 100 --steps-per-report 10
+
+echo "[$(date -u +%FT%TZ)] === Finished Batch 1 (SFT LoRA) ===" | tee -a "$SUMMARY_LOG"
+</code></pre>
+
+<h2 class="section-h2">6 · Antidoom FTPO — batch runner (Batch 2)</h2>
+<p style="font-size: 1rem; color: var(--color-secondary);">Waits for Batch 1 to finish (so two models never share 24 GB at once), then runs the FTPO pipeline across all five models with per-model token budgets.</p>
+<pre><code>
+#!/usr/bin/env bash
+set -u
+
+LOG_DIR="/Users/pedroamaral/.gemini/antigravity/brain/1e1ea9a8-efbd-441a-a5d8-b99dfb535a0f/scratch/logs"
+mkdir -p "$LOG_DIR"
+BATCH1_SUMMARY="$LOG_DIR/batch1_summary.log"
+SUMMARY_LOG="$LOG_DIR/batch2_antidoom_summary.log"
+SCRIPT="/Users/pedroamaral/.gemini/antigravity/brain/1e1ea9a8-efbd-441a-a5d8-b99dfb535a0f/scratch/antidoom_mlx.py"
+
+# Wait cleanly for Batch 1 to finish so we never overlap models in 24GB unified memory
+if [ -f "$BATCH1_SUMMARY" ]; then
+  while ! grep -q "=== Finished Batch 1" "$BATCH1_SUMMARY"; do
+    sleep 60
+  done
+fi
+
+run_antidoom() {
+  local name="$1"
+  local model="$2"
+  local adapter_dir="$3"
+  shift 3
+
+  if [ -f "$adapter_dir/adapters.safetensors" ]; then
+    echo "[$(date -u +%FT%TZ)] SKIP $name (adapters.safetensors already exists)" | tee -a "$SUMMARY_LOG"
+    return 0
+  fi
+
+  echo "[$(date -u +%FT%TZ)] START $name" | tee -a "$SUMMARY_LOG"
+  python3 "$SCRIPT" \
+    --model "$model" \
+    --adapter-dir "$adapter_dir" \
+    "$@" &gt; "$LOG_DIR/${name}.log" 2&gt;&amp;1
+  local rc=$?
+
+  if [ $rc -eq 0 ] &amp;&amp; [ -f "$adapter_dir/adapters.safetensors" ]; then
+    echo "[$(date -u +%FT%TZ)] DONE $name (rc=$rc)" | tee -a "$SUMMARY_LOG"
+  else
+    echo "[$(date -u +%FT%TZ)] FINISHED/PARTIAL $name (rc=$rc) - see $LOG_DIR/${name}.log" | tee -a "$SUMMARY_LOG"
+  fi
+
+  sleep 5
+}
+
+echo "[$(date -u +%FT%TZ)] === Starting Batch 2 (Antidoom FTPO MLX) ===" | tee "$SUMMARY_LOG"
+
+run_antidoom "granite-4.0-h-antidoom" \
+  "/Volumes/X-Drive/models/granite-4.0-h" \
+  "/Volumes/X-Drive/models/LoRA/granite-4.0-h-antidoom" \
+  --max-prompts 250 --target-pairs 80 --max-prompt-tokens 768 --max-new-tokens 768 --max-seq-length 1536 --max-gen-minutes 15 \
+  --max-steps 200 --grad-accum 4 --learning-rate 1.5e-5 --min-repeats 3 --min-total-repeated 36
+
+run_antidoom "lfm450-antidoom" \
+  "/Volumes/X-Drive/models/lfm450" \
+  "/Volumes/X-Drive/models/LoRA/lfm450-antidoom" \
+  --max-prompts 250 --target-pairs 80 --max-prompt-tokens 768 --max-new-tokens 768 --max-seq-length 1536 --max-gen-minutes 15 \
+  --max-steps 200 --grad-accum 4 --learning-rate 1.5e-5 --min-repeats 3 --min-total-repeated 36
+
+run_antidoom "lfm3-1.7b-antidoom" \
+  "/Volumes/X-Drive/models/lfm3-1.7b" \
+  "/Volumes/X-Drive/models/LoRA/lfm3-1.7b-antidoom" \
+  --max-prompts 200 --target-pairs 64 --max-prompt-tokens 768 --max-new-tokens 768 --max-seq-length 1536 --max-gen-minutes 20 \
+  --max-steps 150 --grad-accum 4 --learning-rate 1.2e-5 --min-repeats 4 --min-total-repeated 48
+
+run_antidoom "lfm3-2b-antidoom" \
+  "/Volumes/X-Drive/models/lfm3-2b" \
+  "/Volumes/X-Drive/models/LoRA/lfm3-2b-antidoom" \
+  --max-prompts 180 --target-pairs 64 --max-prompt-tokens 512 --max-new-tokens 512 --max-seq-length 1024 --max-gen-minutes 25 \
+  --grad-checkpoint --max-steps 150 --grad-accum 4 --learning-rate 1e-5 --min-repeats 4 --min-total-repeated 48
+
+run_antidoom "nanb3-antidoom" \
+  "/Volumes/X-Drive/models/nanb3" \
+  "/Volumes/X-Drive/models/LoRA/nanb3-antidoom" \
+  --max-prompts 120 --target-pairs 48 --max-prompt-tokens 512 --max-new-tokens 512 --max-seq-length 1024 --max-gen-minutes 30 \
+  --grad-checkpoint --max-steps 120 --grad-accum 4 --learning-rate 7e-6 --min-repeats 4 --min-total-repeated 48
+
+echo "[$(date -u +%FT%TZ)] === Finished Batch 2 (Antidoom FTPO MLX) ===" | tee -a "$SUMMARY_LOG"
+</code></pre>
+
+<h2 class="section-h2">7 · MLX-native Antidoom FTPO pipeline (antidoom_mlx.py)</h2>
+<p style="font-size: 1rem; color: var(--color-secondary);">The full pipeline: streams prompts from LiquidAI/antidoom-mix-v1.0, generates at two temperatures, detects inner repetition, selects the rejected token at the loop bifurcation, samples ~20 chosen alternatives, then trains LoRA with the FTPO loss plus a raw-logit MSE stability tether. Runs natively on MLX without CUDA/vLLM.</p>
+<pre><code>
+#!/usr/bin/env python3
+"""
+MLX-native Antidoom (FTPO) pipeline for Apple Silicon.
+Reuses Liquid4All/antidoom's exact loop detection, token-aware rejection boundary
+selection, chosen-token filtering, sample regularisation, and FTPO loss math,
+running natively on MLX without CUDA/vLLM.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+import math
+import random
+import sys
+import time
+from collections import deque
+from pathlib import Path
+from typing import Any
+
+import mlx.core as mx
+import mlx.nn as nn
+import mlx.optimizers as optim
+from mlx.utils import tree_flatten, tree_unflatten
+
+# Register vendored LFM3 &amp; LFM3-VL architectures before importing mlx_lm
+SCRIPTS_DIR = Path("/Users/pedroamaral/Documents/Datasets/Scripts")
+SCRATCH_DIR = Path(__file__).parent.resolve()
+ANTIDOOM_SRC = Path("/Volumes/X-Drive/models/antidoom/src")
+
+for p in (str(SCRIPTS_DIR), str(SCRATCH_DIR), str(ANTIDOOM_SRC)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+import lfm3
+import lfm3_vl
+
+sys.modules["mlx_lm.models.lfm3"] = lfm3
+sys.modules["mlx_lm.models.lfm3_vl"] = lfm3_vl
+
+import mlx_lm
+from mlx_lm.sample_utils import make_sampler
+from mlx_lm.tuner.lora import LoRAEmbedding, LoRALinear, LoRASwitchLinear
+from mlx_lm.tuner.trainer import grad_checkpoint as apply_grad_checkpoint
+from mlx_lm.tuner.utils import linear_to_lora_layers
+
+from antidoom.ftpo_data import normalise_chosen_key, sample_rows
+from antidoom.generate import select_rejected_token_index_token_aware
+from antidoom.repetition import find_inner_repetition
+from antidoom.sampling import select_chosen_tokens
+from antidoom.tokens import TokenState, decode_token
+
+PROMPT_TEMPLATE = (
+    "{prompt}\n\n"
+    "Think through the problem step by step, then respond with your final answer "
+    'as "Answer: &lt;your answer&gt;".'
+)
+SKIP_EVAL_SUBSTRINGS = ("bfcl", "tau", "browse", "search")
+
+
+def _hf_tokenizer(tokenizer):
+    return getattr(tokenizer, "_tokenizer", tokenizer)
+
+
+def _token_str(hf_tok, token_id: int) -&gt; str:
+    try:
+        tok = hf_tok.convert_ids_to_tokens(int(token_id))
+        if isinstance(tok, str) and tok:
+            return tok
+    except Exception:
+        pass
+    return hf_tok.decode([int(token_id)], skip_special_tokens=False)
+
+
+def _format_messages(row: dict[str, Any]) -&gt; tuple[str, list[dict[str, str]]] | None:
+    convs = row.get("conversations") or row.get("messages")
+    if not isinstance(convs, list) or not convs:
+        return None
+    role_map = {
+        "human": "user",
+        "user": "user",
+        "gpt": "assistant",
+        "assistant": "assistant",
+        "system": "system",
+    }
+    msgs: list[dict[str, str]] = []
+    for turn in convs:
+        if not isinstance(turn, dict):
+            return None
+        raw_role = turn.get("role") or turn.get("from") or ""
+        role = role_map.get(str(raw_role).lower())
+        content = turn.get("content") if "content" in turn else turn.get("value")
+        if role is None or not isinstance(content, str):
+            return None
+        msgs.append({"role": role, "content": content})
+
+    # Keep only up to the last user turn (prompt-only)
+    last_user_idx = -1
+    for i, m in enumerate(msgs):
+        if m["role"] == "user":
+            last_user_idx = i
+    if last_user_idx &lt; 0:
+        return None
+    msgs = msgs[: last_user_idx + 1]
+    raw_prompt = msgs[-1]["content"]
+    msgs[-1] = {"role": "user", "content": PROMPT_TEMPLATE.format(prompt=raw_prompt)}
+    return raw_prompt, msgs
+
+
+def _render_prompt(hf_tok, messages: list[dict[str, str]]) -&gt; str:
+    if hasattr(hf_tok, "apply_chat_template") and getattr(hf_tok, "chat_template", None):
+        try:
+            return hf_tok.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True
+            )
+        except Exception:
+            pass
+    parts = [f"{m['role'].capitalize()}: {m['content']}" for m in messages]
+    parts.append("Assistant:")
+    return "\n\n".join(parts)
+
+
+def load_antidoom_prompts(max_prompts: int, seed: int = 3407) -&gt; list[dict[str, Any]]:
+    cache_path = SCRATCH_DIR / "antidoom_prompts_cache.jsonl"
+    if cache_path.exists():
+        cached = []
+        with cache_path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.strip():
+                    cached.append(json.loads(line))
+        if len(cached) &gt;= max_prompts:
+            rng = random.Random(seed)
+            rng.shuffle(cached)
+            return cached[:max_prompts]
+
+    from datasets import load_dataset
+
+    pool_target = max(max_prompts * 3, 600)
+    print(f"Streaming up to {pool_target} candidate rows from LiquidAI/antidoom-mix-v1.0...")
+    ds = load_dataset("LiquidAI/antidoom-mix-v1.0", split="train", streaming=True)
+    candidates: list[dict[str, Any]] = []
+    for idx, row in enumerate(ds):
+        src = str(row.get("source") or "").lower()
+        if any(sub in src for sub in SKIP_EVAL_SUBSTRINGS):
+            continue
+        formatted = _format_messages(row)
+        if formatted is None:
+            continue
+        raw_prompt, msgs = formatted
+        candidates.append(
+            {
+                "prompt_id": idx,
+                "raw_prompt": raw_prompt,
+                "messages": msgs,
+                "source_dataset": row.get("source") or "antidoom-mix",
+            }
+        )
+        if len(candidates) &gt;= pool_target:
+            break
+
+    with cache_path.open("w", encoding="utf-8") as fh:
+        for c in candidates:
+            fh.write(json.dumps(c, ensure_ascii=False) + "\n")
+
+    rng = random.Random(seed)
+    rng.shuffle(candidates)
+    return candidates[:max_prompts]
+
+
+def load_existing_pairs(pairs_path: Path) -&gt; list[dict[str, Any]]:
+    if not pairs_path.exists():
+        return []
+    rows = []
+    with pairs_path.open("r", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+    return rows
+
+
+def generate_ftpo_pairs(
+    *,
+    model,
+    tokenizer,
+    pairs_path: Path,
+    max_prompts: int,
+    target_pairs: int,
+    max_prompt_tokens: int,
+    max_new_tokens: int,
+    max_gen_minutes: float,
+    temperatures: list[float],
+    min_repeats: int,
+    min_total_repeated: int,
+) -&gt; list[dict[str, Any]]:
+    hf_tok = _hf_tokenizer(tokenizer)
+    existing = load_existing_pairs(pairs_path)
+    seen_keys = {r.get("generation_key") for r in existing if r.get("generation_key")}
+    if len(existing) &gt;= target_pairs:
+        print(f"Already have {len(existing)} FTPO pairs (&gt;= {target_pairs}) in {pairs_path}")
+        return existing
+
+    prompts = load_antidoom_prompts(max_prompts=max_prompts)
+    print(f"Loaded {len(prompts)} prompts; existing pairs={len(existing)}, target={target_pairs}")
+
+    pairs_path.parent.mkdir(parents=True, exist_ok=True)
+    start_time = time.monotonic()
+    rep_cfg = {
+        "min_repeats": min_repeats,
+        "max_period": 1024,
+        "min_period": 1,
+        "min_total_repeated": min_total_repeated,
+        "sample_len": 16,
+        "sample_interval": 128,
+    }
+
+    pairs = list(existing)
+    with pairs_path.open("a", encoding="utf-8") as out_fh:
+        for temp in temperatures:
+            if len(pairs) &gt;= target_pairs:
+                break
+            sampler = make_sampler(temp=temp, top_p=1.0, top_k=50, min_p=0.01)
+
+            for p_idx, rec in enumerate(prompts):
+                elapsed_min = (time.monotonic() - start_time) / 60.0
+                if len(pairs) &gt;= target_pairs or elapsed_min &gt;= max_gen_minutes:
+                    print(
+                        f"Stopping generation: pairs={len(pairs)}/{target_pairs}, "
+                        f"elapsed={elapsed_min:.1f}m/{max_gen_minutes:.1f}m"
+                    )
+                    return pairs
+
+                gen_key = f"{rec['prompt_id']}:temp={temp:.4g}"
+                if gen_key in seen_keys:
+                    continue
+
+                chat_context = _render_prompt(hf_tok, rec["messages"])
+                prompt_ids = hf_tok.encode(chat_context, add_special_tokens=False)
+                if len(prompt_ids) &gt; max_prompt_tokens or len(prompt_ids) &lt; 4:
+                    continue
+
+                state = TokenState(chat_context)
+                gen_token_ids: list[int] = []
+                top20_id_map: dict[int, list[tuple[int, float]]] = {}
+                detected = False
+                hit = None
+
+                for step_idx, resp in enumerate(
+                    mlx_lm.stream_generate(
+                        model,
+                        tokenizer,
+                        prompt=prompt_ids,
+                        max_tokens=max_new_tokens,
+                        sampler=sampler,
+                    )
+                ):
+                    tid = int(resp.token)
+                    gen_token_ids.append(tid)
+                    tok_str = _token_str(hf_tok, tid)
+
+                    lp = resp.logprobs
+                    k = min(20, int(lp.shape[-1]))
+                    top_idx = mx.argpartition(-lp, kth=k - 1)[:k]
+                    top_vals = lp[top_idx]
+                    mx.eval(top_idx, top_vals)
+
+                    idx_list = top_idx.tolist()
+                    val_list = top_vals.tolist()
+                    top20_id_map[step_idx] = list(zip(idx_list, val_list))
+                    lp_str_items = [(_token_str(hf_tok, i), float(v)) for i, v in zip(idx_list, val_list)]
+                    state.append([tok_str], {0: lp_str_items})
+
+                    if len(gen_token_ids) &gt;= min_total_repeated and (
+                        len(gen_token_ids) % 128 == 0 or resp.finish_reason is not None
+                    ):
+                        detected, hit = find_inner_repetition(state.text, **rep_cfg)
+                        if detected:
+                            break
+
+                if not detected and len(gen_token_ids) &gt;= min_total_repeated:
+                    detected, hit = find_inner_repetition(state.text, **rep_cfg)
+
+                if detected and hit is not None:
+                    reject_idx = select_rejected_token_index_token_aware(
+                        state, hit.start, hit.repeat_start, hit.end, gen_token_ids
+                    )
+                    if reject_idx is not None and reject_idx &lt; len(gen_token_ids):
+                        rejected_id = gen_token_ids[reject_idx]
+                        rejected_raw = state.token_strings[reject_idx]
+                        lp_items = state.logprobs.get(reject_idx) or []
+                        chosen_raw, chosen_decoded = select_chosen_tokens(
+                            lp_items,
+                            rejected_token=rejected_raw,
+                            temperature=max(temp, 0.1),
+                            min_p=0.01,
+                            top_k=50,
+                            max_tokens=20,
+                            min_decoded_chars=1,
+                            require_alnum=False,
+                        )
+                        # Map chosen token IDs cleanly from top20_id_map
+                        str_to_id = {
+                            _token_str(hf_tok, i): int(i)
+                            for i, _ in top20_id_map.get(reject_idx, [])
+                        }
+                        chosen_ids = []
+                        chosen_dec_clean = []
+                        for c_raw, c_dec in zip(chosen_raw, chosen_decoded):
+                            cid = str_to_id.get(c_raw)
+                            if cid is not None and cid != rejected_id and cid not in chosen_ids:
+                                chosen_ids.append(cid)
+                                chosen_dec_clean.append(c_dec)
+
+                        if chosen_ids:
+                            prefix_ids = prompt_ids + gen_token_ids[:reject_idx]
+                            row = {
+                                "prompt_id": rec["prompt_id"],
+                                "generation_key": gen_key,
+                                "temperature": temp,
+                                "source_dataset": rec["source_dataset"],
+                                "prompt_ids": prefix_ids,
+                                "rejected_token_id": rejected_id,
+                                "chosen_ids": chosen_ids,
+                                "rejected_decoded": decode_token(rejected_raw),
+                                "multi_chosen_decoded": chosen_dec_clean,
+                                "context_with_chat_template": chat_context
+                                + "".join(
+                                    decode_token(t) for t in state.token_strings[:reject_idx]
+                                ),
+                                "repetition": {
+                                    "period": hit.period,
+                                    "repeats": hit.repeats,
+                                    "snippet": hit.snippet,
+                                    "rejected_token_index": reject_idx,
+                                },
+                            }
+                            out_fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                            out_fh.flush()
+                            pairs.append(row)
+                            seen_keys.add(gen_key)
+
+                if (p_idx + 1) % 10 == 0:
+                    mx.clear_cache()
+                    print(
+                        f"[gen temp={temp}] prompt {p_idx + 1}/{len(prompts)} | "
+                        f"pairs={len(pairs)}/{target_pairs} | elapsed={(time.monotonic()-start_time)/60:.1f}m",
+                        flush=True,
+                    )
+
+    return pairs
+
+
+def _collect_lora_modules(model) -&gt; list[tuple[Any, float]]:
+    mods = []
+    for _, m in model.named_modules():
+        if isinstance(m, (LoRALinear, LoRASwitchLinear, LoRAEmbedding)):
+            mods.append((m, m.scale))
+    return mods
+
+
+def train_ftpo_mlx(
+    *,
+    model,
+    tokenizer,
+    pairs: list[dict[str, Any]],
+    adapter_dir: Path,
+    model_path: str,
+    max_seq_length: int,
+    rank: int,
+    scale: float,
+    num_layers: int,
+    learning_rate: float,
+    grad_accum: int,
+    num_epochs: int,
+    max_steps: int,
+    use_grad_checkpoint: bool,
+    clip_epsilon_logits: float = 2.0,
+    lambda_mse: float = 0.4,
+    lambda_mse_target: float = 0.05,
+    tau_mse_target: float = 0.5,
+    early_stop_chosen_win: float = 0.4,
+    min_pairs: int = 4,
+) -&gt; bool:
+    if len(pairs) &lt; min_pairs:
+        print(f"Too few FTPO pairs ({len(pairs)} &lt; {min_pairs}) to train cleanly; skipping training.")
+        return False
+
+    # Regularise &amp; filter overlength examples
+    sampled = sample_rows(
+        pairs,
+        max_train_examples=min(len(pairs), 300),
+        rejected_strength=0.3,
+        min_chosen_tokens=1,
+        seed=3407,
+        source_balance_mode="off",
+    )
+    examples = []
+    for row in sampled:
+        p_ids = row.get("prompt_ids")
+        rej_id = row.get("rejected_token_id")
+        ch_ids = row.get("chosen_ids")
+        if not p_ids or rej_id is None or not ch_ids:
+            continue
+        if len(p_ids) + 1 &gt; max_seq_length:
+            continue
+        examples.append(
+            {
+                "prompt_ids": p_ids,
+                "rejected_token_id": int(rej_id),
+                "chosen_ids": [int(c) for c in ch_ids],
+            }
+        )
+
+    if len(examples) &lt; min_pairs:
+        print(f"Too few valid FTPO examples ({len(examples)}) within max_seq_length={max_seq_length}; skipping.")
+        return False
+
+    print(f"Precomputing base reference logits for {len(examples)} examples...")
+    model.eval()
+    ref_logits_cache: list[mx.array] = []
+    for idx, ex in enumerate(examples):
+        p_ids_arr = mx.array(ex["prompt_ids"], dtype=mx.int32)[None, :]
+        ref_l = mx.stop_gradient(model(p_ids_arr)[:, -1, :].astype(mx.float16))
+        mx.eval(ref_l)
+        ref_logits_cache.append(ref_l)
+        if (idx + 1) % 25 == 0:
+            mx.clear_cache()
+
+    print(f"FTPO training on {len(examples)} regularised examples (rank={rank}, scale={scale}, lr={learning_rate})")
+
+    model.freeze()
+    linear_to_lora_layers(
+        model,
+        num_layers=num_layers,
+        config={"rank": rank, "scale": scale, "dropout": 0.0},
+    )
+    if use_grad_checkpoint and hasattr(model, "layers") and len(model.layers) &gt; 0:
+        apply_grad_checkpoint(model.layers[0])
+
+    lora_mods = _collect_lora_modules(model)
+    print(f"Attached {len(lora_mods)} LoRA modules; trainable params: "
+          f"{sum(p.size for _, p in tree_flatten(model.trainable_parameters())) / 1e6:.2f}M")
+
+    optimizer = optim.AdamW(learning_rate=learning_rate, weight_decay=0.01)
+
+    def ftpo_loss_and_metrics(model, p_ids_arr, rej_id: int, ch_ids: list[int], ref_logits_f: mx.array):
+        logits = model(p_ids_arr)
+        logits_f = logits[:, -1, :].astype(mx.float32)  # [1, V]
+        logp_all = logits_f - mx.logsumexp(logits_f, axis=-1, keepdims=True)
+
+        ch_arr = mx.array(ch_ids, dtype=mx.int32)[None, :]
+        rej_arr = mx.array([[rej_id]], dtype=mx.int32)
+
+        ch_logits = mx.take_along_axis(logits_f, ch_arr, axis=-1)
+        rej_logit = mx.take_along_axis(logits_f, rej_arr, axis=-1)
+        delta_tok = ch_logits - rej_logit
+
+        weights = mx.clip((clip_epsilon_logits - delta_tok) / clip_epsilon_logits, 0.0, 1.0)
+        per_tok_loss = nn.softplus((clip_epsilon_logits - delta_tok) / 1.0)
+        pref_loss = mx.mean(per_tok_loss * weights)
+
+        # Exact vocab MSE tether without large scatter mask
+        tgt_unique = list(dict.fromkeys([rej_id] + ch_ids))
+        tgt_arr = mx.array(tgt_unique, dtype=mx.int32)[None, :]
+        diff = logits_f - ref_logits_f
+        diff_tgt = mx.take_along_axis(diff, tgt_arr, axis=-1)
+        vocab_size = logits_f.shape[-1]
+        denom_tether = max(vocab_size - len(tgt_unique), 1)
+        mse_elem = (mx.sum(diff * diff) - mx.sum(diff_tgt * diff_tgt)) / denom_tether
+
+        excess_tok = mx.maximum(mx.abs(diff_tgt) - tau_mse_target, 0.0)
+        mse_target = mx.mean(excess_tok * excess_tok)
+
+        loss = pref_loss + lambda_mse * mse_elem + lambda_mse_target * mse_target
+
+        lp_ch = mx.take_along_axis(logp_all, ch_arr, axis=-1)
+        lp_rej = mx.take_along_axis(logp_all, rej_arr, axis=-1)
+        chosen_win = mx.mean((lp_ch &gt; lp_rej).astype(mx.float32))
+        mean_delta = mx.mean(delta_tok)
+        return loss, (pref_loss, mse_elem, chosen_win, mean_delta)
+
+    loss_value_and_grad = nn.value_and_grad(model, ftpo_loss_and_metrics)
+
+    rng = random.Random(3407)
+    recent_wins: deque[float] = deque(maxlen=20)
+    accum_grads = None
+    accum_count = 0
+    opt_step = 0
+    min_steps_before_stop = max(10, min(20, len(examples) // max(grad_accum, 1)))
+
+    model.train()
+    stop_early = False
+    for epoch in range(num_epochs):
+        if stop_early or opt_step &gt;= max_steps:
+            break
+        indices = list(range(len(examples)))
+        rng.shuffle(indices)
+
+        for idx in indices:
+            ex = examples[idx]
+            p_ids_arr = mx.array(ex["prompt_ids"], dtype=mx.int32)[None, :]
+            ref_logits_f = ref_logits_cache[idx].astype(mx.float32)
+
+            (loss, metrics), grads = loss_value_and_grad(
+                model,
+                p_ids_arr,
+                ex["rejected_token_id"],
+                ex["chosen_ids"],
+                ref_logits_f,
+            )
+            mx.eval(loss, metrics, grads)
+
+            if accum_grads is None:
+                accum_grads = grads
+            else:
+                accum_grads = tree_unflatten(
+                    [(k, a + b) for (k, a), (_, b) in zip(tree_flatten(accum_grads), tree_flatten(grads))]
+                )
+            accum_count += 1
+
+            pref_l, mse_e, c_win, m_delta = [float(x.item()) for x in metrics]
+            recent_wins.append(c_win)
+
+            if accum_count &gt;= grad_accum:
+                scaled_grads = tree_unflatten(
+                    [(k, g / accum_count) for k, g in tree_flatten(accum_grads)]
+                )
+                optimizer.update(model, scaled_grads)
+                mx.eval(model.trainable_parameters(), optimizer.state)
+                accum_grads = None
+                accum_count = 0
+                opt_step += 1
+
+                avg_win = sum(recent_wins) / len(recent_wins)
+                if opt_step % 5 == 0 or opt_step == 1:
+                    print(
+                        f"epoch={epoch+1} step={opt_step:3d} loss={float(loss.item()):.4f} "
+                        f"pref={pref_l:.4f} mse={mse_e:.4f} win={c_win:.3f} "
+                        f"avg_win={avg_win:.3f} delta={m_delta:.3f}",
+                        flush=True,
+                    )
+
+                if opt_step &gt;= min_steps_before_stop and avg_win &gt;= early_stop_chosen_win:
+                    print(
+                        f"[ThresholdStop] rolling chosen_win={avg_win:.3f} &gt;= {early_stop_chosen_win} "
+                        f"at step {opt_step}; stopping early.",
+                        flush=True,
+                    )
+                    stop_early = True
+                    break
+
+                if opt_step &gt;= max_steps:
+                    break
+
+                if opt_step % 10 == 0:
+                    mx.clear_cache()
+
+    if accum_grads is not None and accum_count &gt; 0 and not stop_early and opt_step &lt; max_steps:
+        scaled_grads = tree_unflatten([(k, g / accum_count) for k, g in tree_flatten(accum_grads)])
+        optimizer.update(model, scaled_grads)
+        mx.eval(model.trainable_parameters(), optimizer.state)
+        opt_step += 1
+
+    adapter_dir.mkdir(parents=True, exist_ok=True)
+    weights = dict(tree_flatten(model.trainable_parameters()))
+    mx.save_safetensors(str(adapter_dir / "adapters.safetensors"), weights)
+
+    cfg = {
+        "adapter_path": str(adapter_dir),
+        "model": model_path,
+        "fine_tune_type": "lora",
+        "method": "antidoom-ftpo-mlx",
+        "num_layers": num_layers,
+        "lora_parameters": {"rank": rank, "dropout": 0.0, "scale": scale},
+        "learning_rate": learning_rate,
+        "grad_accumulation_steps": grad_accum,
+        "grad_checkpoint": use_grad_checkpoint,
+        "max_seq_length": max_seq_length,
+        "train_examples": len(examples),
+        "optimizer_steps": opt_step,
+        "early_stop_chosen_win": early_stop_chosen_win,
+    }
+    with (adapter_dir / "adapter_config.json").open("w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=4)
+
+    print(f"Saved Antidoom FTPO LoRA adapter to {adapter_dir} ({opt_step} optimizer steps)")
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--adapter-dir", required=True)
+    parser.add_argument("--max-prompts", type=int, default=200)
+    parser.add_argument("--target-pairs", type=int, default=80)
+    parser.add_argument("--max-prompt-tokens", type=int, default=1024)
+    parser.add_argument("--max-new-tokens", type=int, default=1024)
+    parser.add_argument("--max-seq-length", type=int, default=1536)
+    parser.add_argument("--max-gen-minutes", type=float, default=18.0)
+    parser.add_argument("--rank", type=int, default=16)
+    parser.add_argument("--scale", type=float, default=32.0)
+    parser.add_argument("--num-layers", type=int, default=16)
+    parser.add_argument("--learning-rate", type=float, default=1.5e-5)
+    parser.add_argument("--grad-accum", type=int, default=4)
+    parser.add_argument("--num-epochs", type=int, default=3)
+    parser.add_argument("--max-steps", type=int, default=200)
+    parser.add_argument("--grad-checkpoint", action="store_true")
+    parser.add_argument("--min-repeats", type=int, default=4)
+    parser.add_argument("--min-total-repeated", type=int, default=60)
+    parser.add_argument("--min-pairs", type=int, default=4)
+    args = parser.parse_args()
+
+    adapter_dir = Path(args.adapter_dir)
+    if (adapter_dir / "adapters.safetensors").exists():
+        print(f"SKIP: {adapter_dir / 'adapters.safetensors'} already exists.")
+        return
+
+    print(f"Loading model {args.model}...")
+    model, tokenizer = mlx_lm.load(
+        args.model, tokenizer_config={"trust_remote_code": True}
+    )
+
+    pairs_path = adapter_dir / "ftpo_pairs.jsonl"
+    pairs = generate_ftpo_pairs(
+        model=model,
+        tokenizer=tokenizer,
+        pairs_path=pairs_path,
+        max_prompts=args.max_prompts,
+        target_pairs=args.target_pairs,
+        max_prompt_tokens=args.max_prompt_tokens,
+        max_new_tokens=args.max_new_tokens,
+        max_gen_minutes=args.max_gen_minutes,
+        temperatures=[0.01, 0.1],
+        min_repeats=args.min_repeats,
+        min_total_repeated=args.min_total_repeated,
+    )
+
+    mx.clear_cache()
+    gc.collect()
+
+    train_ftpo_mlx(
+        model=model,
+        tokenizer=tokenizer,
+        pairs=pairs,
+        adapter_dir=adapter_dir,
+        model_path=args.model,
+        max_seq_length=args.max_seq_length,
+        rank=args.rank,
+        scale=args.scale,
+        num_layers=args.num_layers,
+        learning_rate=args.learning_rate,
+        grad_accum=args.grad_accum,
+        num_epochs=args.num_epochs,
+        max_steps=args.max_steps,
+        use_grad_checkpoint=args.grad_checkpoint,
+        min_pairs=args.min_pairs,
+    )
+
+
+if __name__ == "__main__":
+    main()
+</code></pre>
 </article>
 </template>
 
@@ -2720,6 +3647,7 @@ function renderDatasets(){ const el=document.getElementById('tpl-datasets'); ret
 function renderIdle(){ const el=document.getElementById('tpl-idle'); return el ? el.innerHTML : 'Idle section missing'; }
 function renderProprietary(){ const el=document.getElementById('tpl-proprietary'); return el ? el.innerHTML : 'Proprietary section missing'; }
 function renderForensics(){ const el=document.getElementById('tpl-forensics'); return el ? el.innerHTML : 'Forensics section missing'; }
+function renderTrainer(){ const el=document.getElementById('tpl-trainer'); return el ? el.innerHTML : 'Trainer section missing'; }
 
 function renderCurrentSection() {
   const container = document.getElementById("content-container");
@@ -2739,6 +3667,7 @@ function renderCurrentSection() {
     case "idle": container.innerHTML = renderIdle(); break;
     case "proprietary": container.innerHTML = renderProprietary(); break;
     case "forensics": container.innerHTML = renderForensics(); break;
+    case "trainer": container.innerHTML = renderTrainer(); break;
     default: container.innerHTML = renderDesk(); break;
   }
 }
@@ -2896,7 +3825,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const hash = window.location.hash.replace("#", "");
-  if (["desk", "memory", "paradigms", "drift", "dpo", "grpo", "surgery", "schemas", "roadmap", "distill", "lora", "datasets", "idle", "proprietary", "forensics"].includes(hash)) {
+  if (["desk", "memory", "paradigms", "drift", "dpo", "grpo", "surgery", "schemas", "roadmap", "distill", "lora", "datasets", "idle", "proprietary", "forensics", "trainer"].includes(hash)) {
     navigateTo(hash);
   } else {
     navigateTo("desk");

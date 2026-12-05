@@ -3,11 +3,11 @@
   "port": 8808,
   "backend": "metal",
   "device": 0,
-  "threads": 1,
+  "threads": 4,
   "lazy_load": true,
-  "max_loaded_models": 0,
-  "idle_unload_ms": 0,
-  "min_free_memory_mb": 0,
+  "max_loaded_models": 1,
+  "idle_unload_ms": 120000,
+  "min_free_memory_mb": 2048,
   "models": [
     {
       "id": "qwen3-tts-0.6b",
@@ -25,7 +25,11 @@
       "task": "tts",
       "mode": "offline",
       "language": "en",
-      "builtin_voices": ["UK_George", "US_Emma", "UK_Charlotte"]
+      "builtin_voices": [
+        "UK_George",
+        "US_Emma",
+        "UK_Charlotte"
+      ]
     },
     {
       "id": "breeze-tts",
@@ -43,7 +47,9 @@
       "path": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/model.safetensors",
       "task": "tts",
       "mode": "offline",
-      "builtin_voices": [""]
+      "builtin_voices": [
+        ""
+      ]
     },
     {
       "id": "phonon-pt",
@@ -52,7 +58,9 @@
       "path": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m-pt/model.safetensors",
       "task": "tts",
       "mode": "offline",
-      "builtin_voices": [""]
+      "builtin_voices": [
+        ""
+      ]
     },
     {
       "id": "cohere-asr",

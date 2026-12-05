@@ -43,5 +43,37 @@
   "Tavily": {
     "type": "http",
     "url": "https://mcp.tavily.com/mcp"
+  },
+  "PoetryDB": {
+    "type": "http",
+    "url": "https://gateway.pipeworx.io/poetrydb/mcp"
+  },
+  "Project Gutenberg": {
+    "type": "http",
+    "url": "https://gutenberg.caseyjhand.com/mcp"
+  },
+  "Open Library": {
+    "type": "http",
+    "url": "https://openlibrary.caseyjhand.com/mcp"
+  },
+  "Wikipedia": {
+    "type": "http",
+    "url": "https://wikipedia.caseyjhand.com/mcp"
+  },
+  "Classical Poetry": {
+    "type": "http",
+    "url": "https://pianam.cn/poetry-mcp/mcp"
+  },
+  "Classic Literature": {
+    "type": "http",
+    "url": "https://classic-literature-bi.vercel.app/api/mcp"
+  },
+  "World of Cine": {
+    "type": "http",
+    "url": "https://worldofcine.com/mcp"
+  },
+  "GoodRecMovies": {
+    "type": "http",
+    "url": "https://goodrecmovies.com/mcp"
   }
 }
