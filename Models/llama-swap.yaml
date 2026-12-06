@@ -126,7 +126,7 @@ models:
   qwen4:
     name: "Qwen 4 MoE A3B"
     aliases: ["Qwen-4-A3B"]
-    description: "35B MoE A3B Multimodal"
+    description: "35B MoE A3B Multimodal (Display-Safe Q8 KV)"
     capabilities:
       in: [text, image, audio, video]
       out: [text]
@@ -139,17 +139,21 @@ models:
         top_k: 20
         min_p: 0.0
         repeat_penalty: 1.0
-        presence_penalty: 0
+        presence_penalty: 0.15
+        dry_multiplier: 0.8
+        dry_base: 1.75
+        dry_allowed_length: 2
+        dry_penalty_last_n: 1024
         reasoning_budget: 11000
         reasoning_effort: "high"
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${set}
       -m ${root}/qwen4-35B-A3B-Q3_K_M.gguf ${tool}
-      ${mmproj}/.mmproj-qwen4-35B-A3B.gguf
+      --mmproj ${root}/.mmproj-qwen4-35B-A3B.gguf --no-mmproj-offload
       --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
-      --spec-draft-n-max 2
-      -c 45960 ${cache-q4} ${1-slot} ${reason}
-      -b 1024 -ub 512 --ctx-checkpoints 1 --cache-ram 0
+      --n-cpu-moe 2
+      -c 45960 ${cache-q8} ${1-slot} ${reason}
+      -b 1024 -ub 128 --ctx-checkpoints 4 --cache-ram 0
     unloadTimeout: 70
 
   qwen3:
@@ -428,6 +432,7 @@ matrix:
   sets:
     alt: "afm & asr"
     aid: "emb & (sur | cpr) & +alt"
-    exp: "+alt & ink | lfm | qwn | flt | qwe | gem | img"
+    exp: "+alt & (ink | lfm | flt | qwe | gem | img)"
+    qwn: "afm & qwn"
     xxs: "+aid & (c1b & m2b) | g4e"
     xxm: "+alt & (lng | cpm)"
