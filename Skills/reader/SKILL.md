@@ -1,7 +1,6 @@
 ---
-name: read-aloud
-description: Instructions for read aloud.
-category: Optmizer for read aloud text to speech
+name: reader
+description: Instructions to optimise any text for text-to-speech read aloud.
 metadata:
   origin: github.com/pamaral-git
   tools: Requires user inserted input (text provided via insertion, links, or attachments)

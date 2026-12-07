@@ -2,21 +2,24 @@
 """Alexandria(Books) — page images (or a PDF) in, one EPUB out.
 
     python3 alexandria.py \\
-        --images ~/scans/livro \\
-        --out ~/Books/livro.epub \\
-        --model "(ocr)surya" \\
-        --endpoint http://127.0.0.1:10001/v1
+        --images "./Google Drive/My Drive/Book-OCR" \\
+        --out ~/Books \\
+        --review-provider cloudflare
 
     python3 alexandria.py \\
         --images ~/scans/livro/*.HEIC \\
         --out ~/Books/livro.epub \\
-        --sort date
+        --sort date --no-review
 
-Pass every flag and it runs without asking. Leave one out on a terminal
-and it asks only for that. Multiple images (or a folder of images) are
-always combined into one book, sorted by metadata date taken by default
-(or ``--sort name|mtime|input``). A folder of folders is one book each
-(``--out`` is then a directory).
+Pipeline: page images go to a dedicated cloud OCR engine (NVIDIA NIM free
+tier, Nemotron-OCR — no vision LLM), then each page's OCR draft is confirmed
+by a text-only outside LLM (Cloudflare Workers AI free tier, NVIDIA NIM
+Nemotron, or a local Apple Foundation Model server) before the EPUB is
+written. Pass every flag and it runs without asking; leave one out on a
+terminal and it asks only for that. Multiple images (or a folder of images)
+are always combined into one book, sorted by metadata date taken by default
+(EXIF sub-second + filename timestamp tie-break; or ``--sort name|mtime|input``).
+A folder of folders is one book each (``--out`` is then a directory).
 """
 
 from __future__ import annotations
@@ -93,8 +96,22 @@ _SORT_ALIASES = {
     "user": "input",
     "none": "input",
 }
-DEFAULT_MODEL = "(ocr)surya"
-DEFAULT_ENDPOINT = "http://127.0.0.1:10001/v1"
+# Cloud OCR (image -> text, dedicated OCR model, no vision LLM) and text-only
+# confirmation LLM providers. All defaults are free-tier / no-billing:
+#   ocr:      NVIDIA NIM free API tier, Nemotron-OCR  (NVIDIA_API_KEY)
+#   confirm:  cloudflare = Workers AI free tier text model (CF_ACCOUNT_ID + CF_API_TOKEN)
+#             nvidia     = NIM free tier Nemotron text LLM  (NVIDIA_API_KEY)
+#             apple      = local Apple Foundation Model server, OpenAI-compatible (no key)
+DEFAULT_OCR_PROVIDER = "nvidia"
+DEFAULT_OCR_MODEL = "nvidia/nemotron-ocr-v1"
+DEFAULT_OCR_ENDPOINT = "https://integrate.api.nvidia.com/v1"
+DEFAULT_REVIEW_PROVIDER = "cloudflare"
+DEFAULT_CF_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+DEFAULT_NVIDIA_TEXT_MODEL = "nvidia/llama-3.1-nemotron-nano-8b-v1"
+DEFAULT_APPLE_ENDPOINT = "http://127.0.0.1:8080/v1"
+DEFAULT_APPLE_MODEL = "apple-foundation-model"
+OCR_PROVIDERS = ("nvidia",)
+REVIEW_PROVIDERS = ("cloudflare", "nvidia", "apple")
 
 PROMPT = (
     "You are an archival transcriber. Transcribe ONLY the main printed page in this photo.\n"
@@ -106,17 +123,21 @@ PROMPT = (
     "Output only the transcription. No commentary, no code fences."
 )
 
-REVIEW_PROMPT = (
-    "You are a meticulous archival proofreader reviewing an OCR draft against the photographed book page.\n"
-    "Compare the OCR draft word-for-word and line-by-line against the image, and output ONLY the corrected transcription.\n"
+# Text-only confirmation pass: the OCR engine already saw the page; this stage
+# only receives the OCR draft as plain text (no image, no vision model) and
+# confirms/corrects it so bad OCR output is caught before the EPUB is written.
+CONFIRM_PROMPT = (
+    "You are a meticulous archival proofreader confirming an OCR draft of a scanned book page.\n"
+    "You receive ONLY the OCR text (no image). Output ONLY the confirmed transcription.\n"
     "Rules:\n"
-    "- Transcribe ONLY the main printed page; remove any mirrored ink bleed-through from the back of the paper and any cut-off text from the facing page at the edges.\n"
+    "- Remove OCR garbage: stray special tokens, mojibake, mirrored/reversed fragments, and bleed-through artifacts from the back of the paper.\n"
+    "- Remove page numbers and running headers/footers.\n"
     "- Preserve EVERY printed line break, stanza break (one blank line), and leading indentation verbatim. NEVER merge separate verse lines into prose paragraphs.\n"
     "- Keep true full-width prose paragraphs unwrapped as prose paragraphs.\n"
     "- Mark the main page/poem/section heading with a leading '# ' (use '### ' for numbered sub-parts like I., II., III. inside a single poem).\n"
-    "- Skip page numbers and running headers/footers.\n"
-    "- Preserve exact original spelling (do not modernize archaic or pre-reform spelling).\n"
-    "- Output ONLY the corrected transcription. No commentary, no markdown code fences."
+    "- Preserve exact original spelling (do not modernize archaic or pre-reform spelling). Unreadable words stay [illegible].\n"
+    "- Do not invent text that is not plausibly in the draft. If the draft is already clean, output it unchanged.\n"
+    "- Output ONLY the confirmed transcription. No commentary, no markdown code fences."
 )
 
 CHAPTER_RE = re.compile(
@@ -655,6 +676,58 @@ def _fs_timestamp(path: Path) -> float:
     return birth if birth and birth > 0 else st.st_mtime
 
 
+# ISO-8601 timestamps embedded in filenames, e.g. "File – 2026-11-27T16:10:41.596Z"
+# or "IMG_20261127_160151.jpg". Used as a tie-breaker/fallback alongside EXIF dates.
+_FILENAME_TS_RE = re.compile(
+    r"(\d{4})[-.]?(\d{2})[-.]?(\d{2})[T _-]?(\d{2})(?:[:.]?(\d{2}))?(?:[:.]?(\d{2}))?(?:[.,](\d{1,6}))?\s*(Z|[+-]\d{2}:?\d{2})?"
+)
+
+
+def _filename_timestamp(path: Path) -> Optional[float]:
+    m = _FILENAME_TS_RE.search(path.name)
+    if not m:
+        return None
+    year, month, day, hour = (int(m.group(i)) for i in range(1, 5))
+    minute = int(m.group(5) or 0)
+    second = int(m.group(6) or 0)
+    frac = (m.group(7) or "")[:6].ljust(6, "0")
+    micro = int(frac) if frac else 0
+    tz_raw = (m.group(8) or "").strip()
+    tz = None
+    if tz_raw == "Z":
+        tz = timezone.utc
+    elif tz_raw:
+        om = re.fullmatch(r"([+-])(\d{2}):?(\d{2})", tz_raw)
+        if om and int(om.group(2)) < 24 and int(om.group(3)) < 60:
+            sign = 1 if om.group(1) == "+" else -1
+            tz = timezone(sign * timedelta(hours=int(om.group(2)), minutes=int(om.group(3))))
+    try:
+        dt = datetime(year, month, day, hour, minute, second, micro, tzinfo=tz)
+        if dt.tzinfo is None:
+            dt = dt.astimezone()
+        return dt.timestamp()
+    except ValueError:
+        return None
+
+
+def _file_sha1(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha1()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _page_sort_key(p: Path, dates: Dict[Path, float], fname: Dict[Path, float]) -> Tuple:
+    """Truthful page order: EXIF date taken (with sub-second) first, then any
+    timestamp encoded in the filename, then natural filename as final tie-break."""
+    embedded = dates.get(p)
+    named = fname.get(p)
+    primary = embedded if embedded is not None else (named if named is not None else _fs_timestamp(p))
+    return (primary, named if named is not None else 0.0, _natural(p.name), str(p))
+
+
 def sort_pages(pages: Sequence[Path], *, sort: str = "date", reverse: bool = False) -> List[Path]:
     items = list(pages)
     if len(items) <= 1:
@@ -668,7 +741,7 @@ def sort_pages(pages: Sequence[Path], *, sort: str = "date", reverse: bool = Fal
         ordered = sorted(items, key=lambda p: (p.stat().st_mtime, _natural(p.name), str(p)))
         return list(reversed(ordered)) if reverse else ordered
 
-    # Default ("date"): embedded metadata date taken -> sips creation -> filesystem time
+    # Default ("date"): embedded metadata date taken -> sips creation -> filename ts -> fs time
     dates: Dict[Path, float] = {}
     missing: List[Path] = []
     for p in items:
@@ -679,10 +752,8 @@ def sort_pages(pages: Sequence[Path], *, sort: str = "date", reverse: bool = Fal
             missing.append(p)
     if missing:
         dates.update(_sips_creation_dates(missing))
-    ordered = sorted(
-        items,
-        key=lambda p: (dates[p] if p in dates else _fs_timestamp(p), _natural(p.name), str(p)),
-    )
+    fname = {p: ts for p in items if (ts := _filename_timestamp(p)) is not None}
+    ordered = sorted(items, key=lambda p: _page_sort_key(p, dates, fname))
     return list(reversed(ordered)) if reverse else ordered
 
 
@@ -691,19 +762,52 @@ def _images_in(directory: Path, *, sort: str = "date", reverse: bool = False) ->
     return sort_pages(files, sort=sort, reverse=reverse)
 
 
+def _collect_tree_images(directory: Path) -> List[Path]:
+    """All images under directory (recursive), deduplicated so the same photo
+    exported twice (e.g. loose full-res 'File – <ts>' copies plus downscaled
+    'Fotos/*.jpeg' copies) is kept once. Dedup key: EXIF date-taken with
+    sub-second precision when present, else content hash. When duplicates are
+    found, the larger (higher-resolution) file wins."""
+    found: List[Path] = []
+    for p in sorted(directory.rglob("*"), key=lambda p: _natural(str(p.relative_to(directory)))):
+        if p.is_file() and not p.name.startswith(".") and _is_image_file(p):
+            found.append(p)
+    seen: Dict[Tuple, Path] = {}
+    for p in found:
+        ts = _read_embedded_date(p)
+        if ts is not None:
+            key = ("ts", round(ts, 3))
+        else:
+            key = ("sha1", _file_sha1(p))
+        if key in seen:
+            if p.stat().st_size > seen[key].stat().st_size:
+                seen[key] = p
+            continue
+        seen[key] = p
+    return sorted(seen.values(), key=lambda p: _natural(str(p.relative_to(directory))))
+
+
 def _discover_directory(path: Path, *, sort: str = "date", reverse: bool = False) -> List[Book]:
-    images = _images_in(path, sort=sort, reverse=reverse)
-    if images:
-        return [Book(path, "images", images)]
+    loose = _images_in(path, sort=sort, reverse=reverse)
+    if loose:
+        # One book per folder: merge loose images with images in subfolders
+        # (dedup by content), so a scan exported to both places is not doubled.
+        tree = _collect_tree_images(path)
+        pages = sort_pages(tree, sort=sort, reverse=reverse)
+        if len(pages) != len(loose):
+            say(f"  note: {path.name}: merged {len(loose)} top-level with subfolder scans "
+                f"-> {len(pages)} unique pages")
+        return [Book(path, "images", pages)]
+    # No loose images: a folder of folders is one book per child folder.
     books: List[Book] = []
     children = sorted(path.iterdir(), key=lambda p: _natural(p.name))
     for child in children:
         if child.name.startswith("."):
             continue
         if child.is_dir():
-            pages = _images_in(child, sort=sort, reverse=reverse)
-            if pages:
-                books.append(Book(child, "images", pages))
+            tree = _collect_tree_images(child)
+            if tree:
+                books.append(Book(child, "images", sort_pages(tree, sort=sort, reverse=reverse)))
         elif child.is_file():
             ext = child.suffix.lower()
             if _is_pdf_file(child) or ext == ".epub" or ext in TEXT_EXT:
@@ -887,23 +991,104 @@ def _jpeg_b64(raw: Optional[bytes], max_side: int, source_path: Optional[Path] =
     raise AssertionError
 
 
-def transcribe(image: Optional[bytes], *, model: str, endpoint: str, key: str,
+def _http_json(url: str, payload: dict, key: str, timeout: float) -> dict:
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if key:
+        headers["Authorization"] = "Bearer " + key
+    req = urllib.request.Request(url, json.dumps(payload).encode(), headers, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as res:
+        return json.loads(res.read().decode("utf-8"))
+
+
+def _choice_text(data: dict) -> str:
+    choices = data.get("choices") or []
+    if not choices:
+        raise ValueError("no choices in response")
+    content = choices[0].get("message", {}).get("content", "")
+    if isinstance(content, list):
+        content = "\n".join(
+            part.get("text", "") if isinstance(part, dict) else str(part) for part in content
+        )
+    if not isinstance(content, str):
+        raise ValueError("non-text response")
+    return content
+
+
+def _chat_text(
+    *,
+    model: str,
+    endpoint: str,
+    key: str,
+    timeout: float,
+    system_prompt: str,
+    user_text: str,
+) -> str:
+    """Plain text-only chat completion (OpenAI-compatible /v1). No image is ever sent."""
+    url = endpoint.rstrip("/") + "/chat/completions"
+    payload = {
+        "model": model,
+        "temperature": 0,
+        "max_tokens": 8192,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_text},
+        ],
+    }
+    return _choice_text(_http_json(url, payload, key, timeout))
+
+
+def _ocr_nvidia(
+    b64: str,
+    mime: str,
+    *,
+    model: str,
+    endpoint: str,
+    key: str,
+    timeout: float,
+) -> str:
+    """Dedicated cloud OCR on the NVIDIA NIM free API tier (Nemotron-OCR).
+    This is an OCR model, not a general vision LLM."""
+    url = endpoint.rstrip("/") + "/chat/completions"
+    payload = {
+        "model": model,
+        "temperature": 0,
+        "max_tokens": 8192,
+        "messages": [
+            {"role": "system", "content": PROMPT},
+            {"role": "user", "content": [
+                {"type": "text", "text": "Transcribe this page."},
+                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}},
+            ]},
+        ],
+    }
+    return _choice_text(_http_json(url, payload, key, timeout))
+
+
+_OCR_PROVIDERS = {
+    "nvidia": _ocr_nvidia,
+}
+
+
+def transcribe(image: Optional[bytes], *, ocr_provider: str, model: str, endpoint: str, key: str,
                timeout: float, max_side: int, fallback: str,
                source_path: Optional[Path] = None,
                encoded: Optional[Tuple[str, str]] = None) -> str:
     b64, mime = encoded if encoded is not None else _jpeg_b64(image, max_side, source_path=source_path)
+    fn = _OCR_PROVIDERS.get(ocr_provider)
+    if fn is None:
+        die(f"unknown OCR provider '{ocr_provider}' (choose from {', '.join(OCR_PROVIDERS)})")
     last = ""
     models = [model] + ([fallback] if fallback and fallback != model else [])
     for name in models:
         try:
-            text = _chat(b64, mime, model=name, endpoint=endpoint, key=key, timeout=timeout)
+            text = fn(b64, mime, model=name, endpoint=endpoint, key=key, timeout=timeout)
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
-            die(f"endpoint unreachable ({reason})")
+            die(f"OCR endpoint unreachable ({reason})")
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", "replace")[:300]
             if exc.code in (401, 403):
-                die(f"endpoint rejected the key (HTTP {exc.code})")
+                die(f"OCR endpoint rejected the key (HTTP {exc.code})")
             last = f"HTTP {exc.code} {body}"
             say(f"    {name} failed: {last}")
             continue
@@ -922,84 +1107,54 @@ def transcribe(image: Optional[bytes], *, model: str, endpoint: str, key: str,
     return ""
 
 
-def review_transcription(
-    encoded: Tuple[str, str],
+def _review_endpoint_for(provider: str, endpoint: str) -> str:
+    if provider == "cloudflare":
+        account = _env("CF_ACCOUNT_ID") or _env("CLOUDFLARE_ACCOUNT_ID") or ""
+        if not endpoint:
+            if not account:
+                die("cloudflare review provider needs CF_ACCOUNT_ID (and CF_API_TOKEN)", 2)
+            endpoint = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1"
+        return endpoint
+    return endpoint
+
+
+def confirm_page(
     draft: str,
     *,
+    provider: str,
     model: str,
     endpoint: str,
     key: str,
     timeout: float,
 ) -> str:
-    b64, mime = encoded
-    user_text = (
-        f"Review and correct this OCR draft against the page image:\n\n{draft}"
-        if draft.strip()
-        else "Transcribe this page accurately."
-    )
+    """Final text-only confirmation of an OCR draft by an outside LLM.
+    No image is sent; the confirmer sees only the OCR text."""
+    if not draft.strip():
+        return draft
+    endpoint = _review_endpoint_for(provider, endpoint)
+    user_text = f"Confirm and correct this OCR draft of a book page:\n\n{draft}"
     try:
-        text = _chat(
-            b64, mime,
+        text = _chat_text(
             model=model, endpoint=endpoint, key=key, timeout=timeout,
-            system_prompt=REVIEW_PROMPT, user_text=user_text,
+            system_prompt=CONFIRM_PROMPT, user_text=user_text,
         )
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
-        die(f"review endpoint unreachable ({reason})")
+        say(f"    confirm endpoint unreachable ({reason}); keeping OCR draft")
+        return draft
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", "replace")[:300]
-        if exc.code in (401, 403):
-            die(f"review endpoint rejected the key (HTTP {exc.code})")
-        say(f"    review {model} failed: HTTP {exc.code} {body}")
+        say(f"    confirm {model} failed: HTTP {exc.code} {body}; keeping OCR draft")
         return draft
     except ValueError as exc:
-        say(f"    review {model} failed: {exc}")
+        say(f"    confirm {model} failed: {exc}; keeping OCR draft")
         return draft
     cleaned = _clean_model_text(text)
-    return cleaned if cleaned else draft
-
-
-def _chat(
-    b64: str,
-    mime: str,
-    *,
-    model: str,
-    endpoint: str,
-    key: str,
-    timeout: float,
-    system_prompt: str = PROMPT,
-    user_text: str = "Transcribe this page.",
-) -> str:
-    url = endpoint.rstrip("/") + "/chat/completions"
-    payload = {
-        "model": model,
-        "temperature": 0,
-        "max_tokens": 8192,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": [
-                {"type": "text", "text": user_text},
-                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}},
-            ]},
-        ],
-    }
-    headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    if key:
-        headers["Authorization"] = "Bearer " + key
-    req = urllib.request.Request(url, json.dumps(payload).encode(), headers, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout) as res:
-        data = json.loads(res.read().decode("utf-8"))
-    choices = data.get("choices") or []
-    if not choices:
-        raise ValueError("no choices in response")
-    content = choices[0].get("message", {}).get("content", "")
-    if isinstance(content, list):
-        content = "\n".join(
-            part.get("text", "") if isinstance(part, dict) else str(part) for part in content
-        )
-    if not isinstance(content, str):
-        raise ValueError("non-text response")
-    return content
+    if not cleaned:
+        return draft
+    if cleaned != draft:
+        say(f"    confirm ({provider}/{model}) corrected the draft")
+    return cleaned
 
 
 _SURYA_SKIP_BLOCKS = {"page-header", "page-footer"}
@@ -1201,20 +1356,25 @@ def _clean_model_text(text: str) -> str:
 # read a book into plain text
 # ---------------------------------------------------------------------------
 
-def read_book(book: Book, *, ocr: str, model: str, endpoint: str, key: str,
+def read_book(book: Book, *, ocr: str, ocr_provider: str, model: str, endpoint: str, key: str,
               timeout: float, dpi: int, max_side: int, fallback: str,
-              workers: int = 4, reviewer: str = "", review_endpoint: str = "") -> str:
+              workers: int = 4, review_provider: str = "", review_model: str = "",
+              review_endpoint: str = "", review_key: str = "") -> str:
     if book.kind == "text":
         return _read_text_file(book.source)
     if book.kind == "epub":
         return _read_epub(book.source)
     if book.kind == "images":
-        return _read_images(book.pages, workers=workers, reviewer=reviewer,
-                            review_endpoint=review_endpoint, model=model, endpoint=endpoint,
-                            key=key, timeout=timeout, max_side=max_side, fallback=fallback)
+        return _read_images(book.pages, workers=workers, review_provider=review_provider,
+                            review_model=review_model, review_endpoint=review_endpoint,
+                            review_key=review_key, ocr_provider=ocr_provider, model=model,
+                            endpoint=endpoint, key=key, timeout=timeout, max_side=max_side,
+                            fallback=fallback)
     if book.kind == "pdf":
-        return _read_pdf(book.source, ocr=ocr, dpi=dpi, workers=workers, reviewer=reviewer,
-                         review_endpoint=review_endpoint, model=model, endpoint=endpoint,
+        return _read_pdf(book.source, ocr=ocr, dpi=dpi, workers=workers,
+                         review_provider=review_provider, review_model=review_model,
+                         review_endpoint=review_endpoint, review_key=review_key,
+                         ocr_provider=ocr_provider, model=model, endpoint=endpoint,
                          key=key, timeout=timeout, max_side=max_side, fallback=fallback)
     die(f"unknown input kind {book.kind}")
     return ""
@@ -1263,48 +1423,41 @@ def _transcribe_items(
     items: Sequence[Tuple[str, Optional[bytes], Optional[Path]]],
     *,
     workers: int = 4,
-    reviewer: str = "",
+    review_provider: str = "",
+    review_model: str = "",
     review_endpoint: str = "",
-    **vision,
+    review_key: str = "",
+    **ocr,
 ) -> str:
     total = len(items)
     if total == 0:
-        die("model returned no text")
+        die("OCR returned no pages")
     _register_pillow_plugins()
     max_workers = max(1, min(workers, total))
     labels = [label for label, _, _ in items]
-    encoded_cache: List[Optional[Tuple[str, str]]] = [None] * total
 
     def _ocr_one(idx: int) -> str:
         _, raw, path = items[idx]
-        if reviewer:
-            enc = _jpeg_b64(raw, vision.get("max_side", 2048), source_path=path)
-            encoded_cache[idx] = enc
-            return transcribe(raw, source_path=path, encoded=enc, **vision)
-        return transcribe(raw, source_path=path, **vision)
+        return transcribe(raw, source_path=path, **ocr)
 
     if max_workers > 1:
-        say(f"  OCR ({vision.get('model', '')})  {max_workers} workers  {total} pages")
+        say(f"  OCR ({ocr.get('ocr_provider', '')}/{ocr.get('model', '')})  {max_workers} workers  {total} pages")
     chunks = _run_parallel(total, max_workers, labels, _ocr_one)
 
-    if reviewer:
-        rev_ep = review_endpoint or vision.get("endpoint", "")
-        say(f"  review ({reviewer})  {max_workers} workers  {total} pages")
+    if review_provider:
+        say(f"  confirm ({review_provider}/{review_model})  {max_workers} workers  {total} pages")
 
-        def _review_one(idx: int) -> str:
-            enc = encoded_cache[idx]
-            if enc is None:
-                _, raw, path = items[idx]
-                enc = _jpeg_b64(raw, vision.get("max_side", 2048), source_path=path)
-            return review_transcription(
-                enc, chunks[idx],
-                model=reviewer,
-                endpoint=rev_ep,
-                key=vision.get("key", ""),
-                timeout=vision.get("timeout", 180),
+        def _confirm_one(idx: int) -> str:
+            return confirm_page(
+                chunks[idx],
+                provider=review_provider,
+                model=review_model,
+                endpoint=review_endpoint,
+                key=review_key,
+                timeout=ocr.get("timeout", 180),
             )
 
-        chunks = _run_parallel(total, max_workers, labels, _review_one)
+        chunks = _run_parallel(total, max_workers, labels, _confirm_one)
 
     for idx, chunk in enumerate(chunks):
         if not chunk.strip():
@@ -1312,19 +1465,22 @@ def _transcribe_items(
 
     text = "\n\n".join(c for c in chunks if c.strip())
     if not text.strip():
-        die("model returned no text")
+        die("OCR returned no text")
     return text
 
 
 def _read_images(pages: Sequence[Path], *, workers: int = 4,
-                 reviewer: str = "", review_endpoint: str = "", **vision) -> str:
+                 review_provider: str = "", review_model: str = "",
+                 review_endpoint: str = "", review_key: str = "", **ocr) -> str:
     items = [(page.name, None, page) for page in pages]
-    return _transcribe_items(items, workers=workers, reviewer=reviewer,
-                             review_endpoint=review_endpoint, **vision)
+    return _transcribe_items(items, workers=workers, review_provider=review_provider,
+                             review_model=review_model, review_endpoint=review_endpoint,
+                             review_key=review_key, **ocr)
 
 
 def _read_pdf(path: Path, *, ocr: str, dpi: int, workers: int = 4,
-              reviewer: str = "", review_endpoint: str = "", **vision) -> str:
+              review_provider: str = "", review_model: str = "",
+              review_endpoint: str = "", review_key: str = "", **vision) -> str:
     try:
         import fitz
     except ImportError:
@@ -1345,14 +1501,20 @@ def _read_pdf(path: Path, *, ocr: str, dpi: int, workers: int = 4,
             if ocr == "text":
                 die("PDF text layer is empty (drop --ocr text to use the model)")
         if not vision.get("model") or not vision.get("endpoint"):
-            die("this PDF has no text layer; pass --model and --endpoint")
+            die("this PDF has no text layer; pass --ocr-model and --ocr-endpoint")
         # Render PDF pages sequentially (PyMuPDF doc is not thread-safe), then OCR in parallel.
         rendered: List[Tuple[str, Optional[bytes], Optional[Path]]] = []
         for index, page in enumerate(doc, start=1):
             raw = page.get_pixmap(dpi=dpi).tobytes("png")
             rendered.append((f"page {index}", raw, None))
-        return _transcribe_items(rendered, workers=workers, reviewer=reviewer,
-                                 review_endpoint=review_endpoint, **vision)
+        return _transcribe_items(rendered, workers=workers,
+                                 review_provider=vision.get("review_provider", ""),
+                                 review_model=vision.get("review_model", ""),
+                                 review_endpoint=vision.get("review_endpoint", ""),
+                                 review_key=vision.get("review_key", ""),
+                                 **{k: v for k, v in vision.items()
+                                    if k not in ("review_provider", "review_model",
+                                                 "review_endpoint", "review_key")})
     finally:
         doc.close()
 
@@ -1606,6 +1768,9 @@ def to_chapters(text: str, mode: str, book_title: str) -> Tuple[List[Dict[str, o
 def title_author(stem: str) -> Tuple[str, str]:
     text = unicodedata.normalize("NFC", stem)
     text = re.sub(r"\s+", " ", text.replace("_", " ")).strip()
+    # Strip scan-export markers like "(IMG): " prefix and " (IMG)" suffix
+    text = re.sub(r"^\(IMG\)\s*[:\-]?\s*", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(r"\s*\(IMG\)\s*$", "", text, flags=re.IGNORECASE).strip()
     text = re.sub(r"^\d{1,4}[.)\s\-]+", "", text).strip()
     if " - " in text:
         author, title = text.split(" - ", 1)
@@ -1736,16 +1901,17 @@ def output_path(out: Path, title: str) -> Path:
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="alexandria",
-        description="Alexandria(Books) — images in, EPUB out.",
+        description="Alexandria(Books) — images in, EPUB out. Cloud OCR + text-only confirmation LLM; no vision LLM.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "examples:\n"
-            "  alexandria --images ~/scans/livro --out ~/Books/livro.epub \\\n"
-            "      --model '(ocr)surya' --endpoint http://127.0.0.1:10001/v1\n"
-            "  alexandria --images ~/scans/livro/*.HEIC --out ~/Books/livro.epub \\\n"
-            "      --sort date --model '(ocr)surya' --endpoint http://127.0.0.1:10001/v1\n"
-            "  alexandria --images ~/scans --out ~/Books --model qwen3a \\\n"
-            "      --endpoint http://127.0.0.1:10001/v1\n"
+            "  alexandria --images './Google Drive/My Drive/Book-OCR' --out ~/Books \\\n"
+            "      --review-provider cloudflare\n"
+            "  alexandria -i '~/scans/livro/*.HEIC' -o ~/Books/livro.epub --sort date \\\n"
+            "      --review-provider apple --review-endpoint http://127.0.0.1:8080/v1\n"
+            "env: NVIDIA_API_KEY (OCR + nvidia confirm), CF_ACCOUNT_ID + CF_API_TOKEN\n"
+            "     (cloudflare confirm), ALEXANDRIA_APPLE_ENDPOINT (apple local FM server),\n"
+            "     ALEXANDRIA_OCR_MODEL / _REVIEW_MODEL / _REVIEW_PROVIDER overrides\n"
         ),
     )
     p.add_argument("inputs", nargs="*", metavar="INPUT",
@@ -1753,14 +1919,25 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--images", "-i", nargs="+", action="extend", default=None,
                    help="book folder(s), multiple images, glob, pdf, epub, or text file")
     p.add_argument("--out", "-o", default=None, help="EPUB file, or a directory when there are several books")
-    p.add_argument("--model", "-m", default=None, help=f"model id (default {DEFAULT_MODEL})")
-    p.add_argument("--endpoint", "-e", default=None, help=f"OpenAI-compatible /v1 base (default {DEFAULT_ENDPOINT})")
-    p.add_argument("--fallback", "-f", default="", help="second model if the first returns nothing")
-    p.add_argument("--reviewer", "--review-model", dest="reviewer", default=None,
-                   help="optional vision model (e.g. gemma4e) to visually proofread each OCR page")
+    p.add_argument("--ocr-provider", default=None, choices=OCR_PROVIDERS,
+                   help=f"cloud OCR provider, dedicated OCR model (default {DEFAULT_OCR_PROVIDER})")
+    p.add_argument("--ocr-model", "-m", default=None,
+                   help=f"cloud OCR model id (default {DEFAULT_OCR_MODEL})")
+    p.add_argument("--ocr-endpoint", "-e", default=None,
+                   help=f"OCR /v1 base (default {DEFAULT_OCR_ENDPOINT})")
+    p.add_argument("--ocr-key", default=None,
+                   help="OCR bearer token (defaults to NVIDIA_API_KEY / ALEXANDRIA_OCR_KEY)")
+    p.add_argument("--fallback", "-f", default="", help="second OCR model if the first returns nothing")
+    p.add_argument("--review-provider", "--reviewer", dest="review_provider", default=None,
+                   choices=list(REVIEW_PROVIDERS) + ["none"],
+                   help=f"text-only confirmation LLM provider (default {DEFAULT_REVIEW_PROVIDER}; 'none' skips)")
+    p.add_argument("--review-model", dest="review_model", default=None,
+                   help="confirmation model id (provider default)")
     p.add_argument("--review-endpoint", dest="review_endpoint", default=None,
-                   help="endpoint for --reviewer (defaults to --endpoint)")
-    p.add_argument("--key", default=None, help="bearer token; omit for a local endpoint")
+                   help="confirmation /v1 base (defaults per provider; apple = local FM server)")
+    p.add_argument("--review-key", dest="review_key", default=None,
+                   help="confirmation bearer token (provider default)")
+    p.add_argument("--no-review", action="store_true", help="skip the confirmation pass")
     p.add_argument("--sort", "--order", type=_parse_sort, default="date",
                    metavar="{" + ",".join(SORT_CHOICES) + "}",
                    help="image page order: date (metadata taken, default), name, mtime, or input")
@@ -1817,11 +1994,42 @@ def resolve(args: argparse.Namespace) -> argparse.Namespace:
         combined = _split_paths_input(env_images) if env_images else []
 
     args.out = args.out or _env("ALEXANDRIA_OUT")
-    args.model = args.model or _env("ALEXANDRIA_MODEL")
-    args.endpoint = args.endpoint or _env("ALEXANDRIA_ENDPOINT")
-    args.reviewer = args.reviewer if args.reviewer is not None else (_env("ALEXANDRIA_REVIEWER") or "")
-    args.review_endpoint = args.review_endpoint or _env("ALEXANDRIA_REVIEW_ENDPOINT") or ""
-    args.key = args.key if args.key is not None else (_env("ALEXANDRIA_API_KEY") or _env("OPENAI_API_KEY") or "")
+    args.ocr_provider = args.ocr_provider or _env("ALEXANDRIA_OCR_PROVIDER") or DEFAULT_OCR_PROVIDER
+    args.model = args.ocr_model or _env("ALEXANDRIA_OCR_MODEL") or DEFAULT_OCR_MODEL
+    args.endpoint = args.ocr_endpoint or _env("ALEXANDRIA_OCR_ENDPOINT") or DEFAULT_OCR_ENDPOINT
+    args.key = args.ocr_key if args.ocr_key is not None else (
+        _env("ALEXANDRIA_OCR_KEY") or _env("NVIDIA_API_KEY") or "")
+    if args.review_provider is None:
+        args.review_provider = _env("ALEXANDRIA_REVIEW_PROVIDER") or DEFAULT_REVIEW_PROVIDER
+    if args.no_review:
+        args.review_provider = "none"
+    if args.review_provider != "none":
+        prov = args.review_provider
+        if prov not in REVIEW_PROVIDERS:
+            die(f"unknown review provider '{prov}' (choose from {', '.join(REVIEW_PROVIDERS + ('none',))})", 2)
+        default_model = {
+            "cloudflare": _env("ALEXANDRIA_CF_MODEL") or DEFAULT_CF_MODEL,
+            "nvidia": _env("ALEXANDRIA_NVIDIA_TEXT_MODEL") or DEFAULT_NVIDIA_TEXT_MODEL,
+            "apple": _env("ALEXANDRIA_APPLE_MODEL") or DEFAULT_APPLE_MODEL,
+        }[prov]
+        default_endpoint = {
+            "cloudflare": "",  # built from CF_ACCOUNT_ID in _review_endpoint_for
+            "nvidia": _env("ALEXANDRIA_NVIDIA_ENDPOINT") or "https://integrate.api.nvidia.com/v1",
+            "apple": _env("ALEXANDRIA_APPLE_ENDPOINT") or DEFAULT_APPLE_ENDPOINT,
+        }[prov]
+        default_key = {
+            "cloudflare": _env("CF_API_TOKEN") or _env("CLOUDFLARE_API_TOKEN") or "",
+            "nvidia": _env("NVIDIA_API_KEY") or "",
+            "apple": "",
+        }[prov]
+        args.review_model = args.review_model or _env("ALEXANDRIA_REVIEW_MODEL") or default_model
+        args.review_endpoint = args.review_endpoint or _env("ALEXANDRIA_REVIEW_ENDPOINT") or default_endpoint
+        args.review_key = args.review_key if args.review_key is not None else (
+            _env("ALEXANDRIA_REVIEW_KEY") or default_key)
+    else:
+        args.review_model = args.review_model or ""
+        args.review_endpoint = args.review_endpoint or ""
+        args.review_key = args.review_key or ""
     if args.workers is None:
         env_workers = _env("ALEXANDRIA_WORKERS")
         try:
@@ -1844,14 +2052,18 @@ def resolve(args: argparse.Namespace) -> argparse.Namespace:
 
     args.books = discover_inputs(args.images, sort=args.sort, reverse=args.reverse)
 
-    vision = needs_model(args.books, args.ocr)
-    if vision and args.ocr != "text":
+    need_ocr = needs_model(args.books, args.ocr)
+    if need_ocr and args.ocr != "text":
         if not args.model:
-            args.model = _ask("model", DEFAULT_MODEL) if interactive else None
+            args.model = _ask("OCR model", DEFAULT_OCR_MODEL) if interactive else None
         if not args.endpoint:
-            args.endpoint = _ask("endpoint", DEFAULT_ENDPOINT) if interactive else None
+            args.endpoint = _ask("OCR endpoint", DEFAULT_OCR_ENDPOINT) if interactive else None
         if not args.model or not args.endpoint:
-            die("pass --model and --endpoint (the pages need a model)", 2)
+            die("pass --ocr-model and --ocr-endpoint (the pages need cloud OCR)", 2)
+        if args.review_provider == "cloudflare" and not (
+            args.review_endpoint or _env("CF_ACCOUNT_ID") or _env("CLOUDFLARE_ACCOUNT_ID")
+        ):
+            die("review provider 'cloudflare' needs CF_ACCOUNT_ID (or --review-endpoint)", 2)
     else:
         args.model = args.model or ""
         args.endpoint = args.endpoint or ""
@@ -1895,11 +2107,13 @@ def run(args: argparse.Namespace) -> int:
                 entry["files"] = [p.name for p in b.pages]
             book_entries.append(entry)
         print(json.dumps({
-            "model": args.model,
-            "endpoint": args.endpoint,
+            "ocr_provider": args.ocr_provider,
+            "ocr_model": args.model,
+            "ocr_endpoint": args.endpoint,
             "fallback": args.fallback,
-            "reviewer": args.reviewer,
-            "review_endpoint": args.review_endpoint or (args.endpoint if args.reviewer else ""),
+            "review_provider": args.review_provider,
+            "review_model": args.review_model,
+            "review_endpoint": args.review_endpoint,
             "mode": args.mode,
             "ocr": args.ocr,
             "sort": args.sort,
@@ -1909,9 +2123,9 @@ def run(args: argparse.Namespace) -> int:
         }, indent=2))
         return 0
 
-    banner = f"Alexandria(Books)  {args.model or 'text'}"
-    if args.reviewer:
-        banner += f" -> {args.reviewer}"
+    banner = f"Alexandria(Books)  OCR {args.ocr_provider}/{args.model or 'text'}"
+    if args.review_provider != "none":
+        banner += f" -> confirm {args.review_provider}/{args.review_model}"
     if args.endpoint:
         banner += f"  {args.endpoint}"
     say(banner.rstrip())
@@ -1920,10 +2134,12 @@ def run(args: argparse.Namespace) -> int:
         if book.kind == "images" and len(book.pages) == 1:
             say("  warning: only 1 image for this book")
         text = read_book(
-            book, ocr=args.ocr, model=args.model, endpoint=args.endpoint, key=args.key or "",
+            book, ocr=args.ocr, ocr_provider=args.ocr_provider, model=args.model,
+            endpoint=args.endpoint, key=args.key or "",
             timeout=args.timeout, dpi=args.dpi, max_side=args.max_side, fallback=args.fallback or "",
-            workers=args.workers, reviewer=args.reviewer or "",
-            review_endpoint=args.review_endpoint or "",
+            workers=args.workers, review_provider=args.review_provider if args.review_provider != "none" else "",
+            review_model=args.review_model, review_endpoint=args.review_endpoint or "",
+            review_key=args.review_key or "",
         )
         chapters, mode = to_chapters(text, args.mode, title)
         lang = detect_language(text) if args.lang == "auto" else args.lang
@@ -1960,7 +2176,6 @@ def self_test() -> int:
             ["--images", str(prose_src), "--out", str(prose_out), "--ocr", "text", "--mode", "prose"],
         ):
             ns = parser().parse_args(argv)
-            ns.key = ""
             resolve(ns)
             if run(ns) != 0:
                 return 1
@@ -2075,41 +2290,58 @@ def self_test() -> int:
         assert len(chs) == 1 and "<h2>I.</h2>" in str(chs[0]["html_body"]), chs
         assert eff_mode == "poetry", eff_mode
 
-        # Parallel OCR + two-stage reviewer preserves page order and batches phases
+        # Parallel OCR + two-stage text-only confirmation preserves page order and batches phases
         import time
         orig_transcribe = globals()["transcribe"]
-        orig_review = globals()["review_transcription"]
-        orig_jpeg = globals()["_jpeg_b64"]
+        orig_confirm = globals()["confirm_page"]
         phase_log: List[str] = []
 
-        def _fake_jpeg(raw, max_side, source_path=None):
-            return base64.b64encode(raw or b"").decode("ascii"), "image/jpeg"
-
-        def _fake_transcribe(image, *, source_path=None, encoded=None, **kw):
+        def _fake_transcribe(image, *, source_path=None, **kw):
             idx = int(image.decode("ascii"))
             time.sleep(0.02 * (5 - idx))
             phase_log.append(f"ocr:{idx}")
             return f"Draft {idx}"
 
-        def _fake_review(enc, draft, **kw):
-            phase_log.append(f"rev:{draft}")
-            return draft.replace("Draft", "Reviewed")
+        def _fake_confirm(draft, **kw):
+            phase_log.append(f"confirm:{draft}")
+            return draft.replace("Draft", "Confirmed")
 
-        globals()["_jpeg_b64"] = _fake_jpeg
         globals()["transcribe"] = _fake_transcribe
-        globals()["review_transcription"] = _fake_review
+        globals()["confirm_page"] = _fake_confirm
         try:
             joined = _transcribe_items(
                 [(f"p{i}", str(i).encode("ascii"), None) for i in range(1, 5)],
-                workers=4, reviewer="gemma4e", model="(ocr)cpm", endpoint="http://127.0.0.1:8080/v1",
+                workers=4, review_provider="nvidia", review_model="nemotron",
+                ocr_provider="nvidia", model="nemotron-ocr", endpoint="http://127.0.0.1:8080/v1",
             )
-            assert joined == "Reviewed 1\n\nReviewed 2\n\nReviewed 3\n\nReviewed 4", joined
+            assert joined == "Confirmed 1\n\nConfirmed 2\n\nConfirmed 3\n\nConfirmed 4", joined
             assert all(e.startswith("ocr:") for e in phase_log[:4]), phase_log
-            assert all(e.startswith("rev:") for e in phase_log[4:]), phase_log
+            assert all(e.startswith("confirm:") for e in phase_log[4:]), phase_log
         finally:
-            globals()["_jpeg_b64"] = orig_jpeg
             globals()["transcribe"] = orig_transcribe
-            globals()["review_transcription"] = orig_review
+            globals()["confirm_page"] = orig_confirm
+
+        # Filename timestamps act as ordering tie-breaker / fallback
+        assert _filename_timestamp(Path("File – 2026-11-27T16:10:41.596Z")) is not None
+        ts_a = _filename_timestamp(Path("File – 2026-11-27T16:10:41.220Z"))
+        ts_b = _filename_timestamp(Path("File – 2026-11-27T16:10:41.596Z"))
+        assert ts_a < ts_b
+        assert _filename_timestamp(Path("IMG_20261127_160151.jpg")) is not None
+        assert _filename_timestamp(Path("random photo.jpeg")) is None
+
+        # Recursive collection dedupes identical exports (loose copy + Fotos copy)
+        dup_dir = root / "dupbook"
+        (dup_dir / "Fotos").mkdir(parents=True)
+        payload = b"\xff\xd8\xff" + b"x" * 100
+        (dup_dir / "File – 2026-11-27T16:10:41.220Z").write_bytes(payload)
+        (dup_dir / "Fotos" / "ABC_1_105_c.jpeg").write_bytes(payload)
+        (dup_dir / "Fotos" / "DEF_1_105_c.jpeg").write_bytes(b"\xff\xd8\xff" + b"y" * 100)
+        tree = _collect_tree_images(dup_dir)
+        assert len(tree) == 2, tree
+
+        # "(IMG):" folder markers are stripped from the book title
+        t, a = title_author("(IMG): A Cidade Líquida e Outras Texturas (IMG)")
+        assert t == "A Cidade Líquida e Outras Texturas" and a == "", (t, a)
 
         # Trailing <|im_end|> from models like (ocr)cpm must NOT trigger Surya block parsing
         assert _clean_model_text("# POEMA\nLinha um\nLinha dois<|im_end|>") == "# POEMA\nLinha um\nLinha dois"
