@@ -1,9 +1,9 @@
 ---
-name: rewrite-loop
+name: rewrite
 description: Instructions for rewriting text and verify.
 metadata:
   author: github.com/pedromanuelamaral 
-  modified: 04-November-2026
+  modified: 07-December-2026
   allow: read permissions for {{original-file}}; write permissions for {{duplicated-copy-file}}; diff and comparison permission for both.
 ---
 

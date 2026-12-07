@@ -1,9 +1,9 @@
 ---
-name: recursive-loop
+name: recursive
 description: recursive output improvement loop
 metadata:
   author: github.com/pamaral-git 
-  modified: 06-November-2026
+  modified: 07-December-2026
 ---
 
 # Principles
