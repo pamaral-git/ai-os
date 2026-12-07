@@ -5,17 +5,17 @@ modelRoles:
   memory: llama.cpp/minicpmV
   vision: llama.cpp/gemma4
   task: llama.cpp/minicpm
-  advisor: llama.cpp/inkling
+  advisor: llama.cpp/qwen4
   judge: llama.cpp/gemmaE
   smol: llama.cpp/mobilellm
   plan: llama.cpp/qwen4
-  slow: llama.cpp/qwen4
+  slow: llama.cpp/inkling
 symbolPreset: nerd
 composer:
   shape: box
   tokenRate: true
 theme:
-  dark: dark-github
+  dark: basalt
   light: dark-github
 setupVersion: 3
 display:
@@ -88,7 +88,7 @@ retry:
       - llama.cpp/qwen3
       - llama.cpp/qwen4
     advisor:
-      - llama.cpp/qwen4
+      - llama.cpp/inkling
     judge:
       - llama.cpp/ling
     smol:

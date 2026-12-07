@@ -62,32 +62,6 @@
       "language": "pt"
     },
     {
-      "id": "lfm3-tts",
-      "display_name": "LFM 3 Audio (TTS)",
-      "family": "lfm3_audio",
-      "path": "/Users/pedroamaral/models/audio-cpp/liquid-3-audio/lfm-3-audio-2b.gguf",
-      "task": "tts",
-      "mode": "streaming",
-      "language": "en",
-      "builtin_voices": [
-        "american_english_female",
-        "american_english_male",
-        "british_english_female",
-        "british_english_male",
-        "portuguese_female",
-        "portuguese_male"
-      ]
-    },
-    {
-      "id": "lfm3-asr",
-      "display_name": "LFM 3 Audio (ASR)",
-      "family": "lfm3_audio",
-      "path": "/Users/pedroamaral/models/audio-cpp/liquid-3-audio/lfm-3-audio-2b.gguf",
-      "task": "asr",
-      "mode": "offline",
-      "language": "auto"
-    },
-    {
       "id": "cohere-asr",
       "display_name": "Cohere ASR",
       "family": "cohere_asr",

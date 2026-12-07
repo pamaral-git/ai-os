@@ -1,0 +1,55 @@
+name: connectors
+services:
+  searxng-engine:
+    container_name: searxng-engine
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./connectors/searxng:/etc/searxng
+    environment:
+      - BIND_ADDRESS=0.0.0.0:8080
+      - BASE_URL=http://localhost:8888/
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  searxng-mcp:
+    container_name: searxng-mcp
+    build:
+      context: ./connectors/searxng/searxng-mcp
+    restart: always
+    depends_on:
+      searxng-engine:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      SEARXNG_URL: http://searxng-engine:8080
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8765
+      SEARXNG_MAX_RESULTS: 8
+    read_only: true
+    tmpfs:
+      - /tmp:uid=10001,gid=10001,mode=0700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  research:
+    image: itzcrazykns1337/vane:latest
+    container_name: vane
+    restart: no
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - SEARXNG_API_URL=http://127.0.0.1:8888
+    volumes:
+      - ./connectors/vane:/home/vane/data

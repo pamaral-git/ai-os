@@ -1,0 +1,164 @@
+name: WebUI
+services:
+
+  omp-bridge:
+    # Reuse the existing image; this process imports only Python's standard library.
+    image: ghcr.io/open-webui/open-webui:latest
+    pull_policy: never
+    entrypoint: ["python", "/bridge/relay.py"]
+    command: []
+    user: "1000:1000"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8092:8092" # Local relay never for public exposure
+    env_file:
+      - ./omp-bridge/relay.env
+    environment:
+      OMP_RELAY_BIND: "0.0.0.0" # Docker-side only; host publication is loopback.
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./omp-bridge/relay.py:/bridge/relay.py:ro # Code only; no host workspace/model/socket mounts.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=8m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.20
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "2m"
+        max-file: "2"
+
+  ocr-bridge:
+    # Reuses the Open WebUI image (pypdfium2 + PIL + requests) to bridge ExternalDocumentLoader -> llama-swap OCR.
+    image: ghcr.io/open-webui/open-webui:latest
+    pull_policy: never
+    entrypoint: ["python", "/bridge/bridge.py"]
+    command: []
+    user: "1000:1000"
+    restart: unless-stopped
+    environment:
+      OCR_BRIDGE_BIND: "0.0.0.0"
+      OCR_BRIDGE_PORT: "8093"
+      OCR_BRIDGE_API_KEY: 
+      OCR_API_BASE_URL: http://host.docker.internal:8080/v1
+      OCR_API_KEY: 
+      OCR_MODEL: "(ocr)surya" # Switch to "(ocr)cpm" anytime for MiniCPM OCR
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./ocr-bridge/bridge.py:/bridge/bridge.py:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8093/health', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "2m"
+        max-file: "2"
+
+  openwebui:
+    # Standard image preserves existing Chroma knowledge and document extraction.
+    # Slim needs a separate vector store/embedding/extraction stack before migration.
+    image: ghcr.io/open-webui/open-webui:latest
+    restart: unless-stopped
+    depends_on:
+      ocr-bridge:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./openweb/data:/app/backend/data # Your populated customized profile and all collections.
+    env_file:
+      - .env # Stable private signing key; keep this file local.
+    environment:
+      ENABLE_PERSISTENT_CONFIG: "True" # Admin settings continue to persist in the restored profile.
+
+      # Inference (llama-swap on host)
+      OPENAI_API_BASE_URLS: http://host.docker.internal:8080/v1
+      OPENAI_API_KEYS: 
+      ENABLE_OLLAMA_API: "False"
+      ENABLE_DIRECT_CONNECTIONS: "False"
+
+      # Background task generation disabled to keep VRAM/latency low
+      ENABLE_FOLLOW_UP_GENERATION: "False"
+      ENABLE_TAGS_GENERATION: "False"
+      ENABLE_TITLE_GENERATION: "False"
+      ENABLE_SEARCH_QUERY_GENERATION: "False"
+      ENABLE_RETRIEVAL_QUERY_GENERATION: "False"
+      ENABLE_AUTOCOMPLETE_GENERATION: "False"
+      ENABLE_MEMORY_SYSTEM_CONTEXT: "False"
+      ENABLE_MEMORY_BACKGROUND_REVIEW: "False"
+
+      # Embeddings -> (emb)gemma via llama-swap
+      RAG_EMBEDDING_ENGINE: openai
+      RAG_OPENAI_API_BASE_URL: http://host.docker.internal:8080/v1
+      RAG_OPENAI_API_KEY: 
+      RAG_EMBEDDING_MODEL: "(emb)gemma"
+      RAG_EMBEDDING_BATCH_SIZE: "16"
+
+      # OCR / Document extraction -> (ocr)surya via ocr-bridge
+      CONTENT_EXTRACTION_ENGINE: external
+      EXTERNAL_DOCUMENT_LOADER_URL: http://ocr-bridge:8093
+      EXTERNAL_DOCUMENT_LOADER_API_KEY: 
+
+      # Image generation -> (img)qwen via llama-swap
+      ENABLE_IMAGE_GENERATION: "True"
+      IMAGE_GENERATION_ENGINE: openai
+      IMAGES_OPENAI_API_BASE_URL: http://host.docker.internal:8080/v1
+      IMAGES_OPENAI_API_KEY: 
+      IMAGE_GENERATION_MODEL: "(img)qwen"
+      IMAGE_SIZE: "1024x1024"
+
+      # Audio TTS & STT -> audio.cpp (and LFM3 Audio) via llama-swap
+      AUDIO_TTS_ENGINE: openai
+      AUDIO_TTS_OPENAI_API_BASE_URL: http://host.docker.internal:8080/v1
+      AUDIO_TTS_OPENAI_API_KEY: 
+      AUDIO_TTS_MODEL: phonon-en
+      AUDIO_TTS_VOICE: ""
+      AUDIO_TTS_OPENAI_PARAMS: '{"response_format":"wav"}'
+      AUDIO_STT_ENGINE: openai
+      AUDIO_STT_OPENAI_API_BASE_URL: http://host.docker.internal:8080/v1
+      AUDIO_STT_OPENAI_API_KEY: 
+      AUDIO_STT_MODEL: cohere-asr
+
+      # Keyless HTTP MCP servers from mcp-proxy.json (no API keys in compose)
+      TOOL_SERVER_CONNECTIONS: >-
+        [
+          {"url":"http://host.docker.internal:8765/mcp","path":"openapi.json","type":"mcp","auth_type":"none","headers":{"Content-Type":"application/json","Accept":"application/json, text/event-stream"},"key":"","config":{"enable":true,"function_name_filter_list":""},"info":{"id":"searxng-mcp","name":"SearXNG-MCP","description":""}},
+          {"url":"https://mcp.mermaidchart.com/mcp","path":"openapi.json","type":"mcp","auth_type":"none","headers":null,"key":"","config":{"enable":true,"function_name_filter_list":""},"info":{"id":"mermaid","name":"Mermaid","description":""}},
+          {"url":"https://flixor.toolpipe.ai/mcp","path":"openapi.json","type":"mcp","auth_type":"none","headers":null,"key":"","config":{"enable":true,"function_name_filter_list":""},"info":{"id":"film-flixor","name":"Film Flixor","description":""}},
+          {"url":"https://nuova.pro/api/mcp/moviepick","path":"openapi.json","type":"mcp","auth_type":"none","headers":null,"key":"","config":{"enable":true,"function_name_filter_list":""},"info":{"id":"film-finder","name":"Film Finder","description":""}},
+          {"url":"https://www.hot100.ai/mcp","path":"openapi.json","type":"mcp","auth_type":"none","headers":null,"key":"","config":{"enable":true,"function_name_filter_list":""},"info":{"id":"hot-ai-100","name":"Hot AI 100","description":""}},
+          {"url":"https://mcp.deepwiki.com/mcp","path":"openapi.json","type":"mcp","auth_type":"none","headers":null,"key":"","config":{"enable":true,"function_name_filter_list":""},"info":{"id":"deepwiki","name":"DeepWiki","description":""}},
+          {"url":"https://gateway.mcpservers.org/yahoo-finance/mcp","path":"openapi.json","type":"mcp","auth_type":"none","headers":null,"key":"","config":{"enable":true,"function_name_filter_list":""},"info":{"id":"Yh-finance","name":"Yahoo Finance","description":""}}
+        ]
+
+      OFFLINE_MODE: "True" # No automatic model downloads or version checks.
+      RAG_EMBEDDING_MODEL_AUTO_UPDATE: "False"
+      RAG_RERANKING_MODEL_AUTO_UPDATE: "False"
+      WHISPER_MODEL_AUTO_UPDATE: "False"
+      DO_NOT_TRACK: "True"
+      SCARF_NO_ANALYTICS: "True"
+      ANONYMIZED_TELEMETRY: "False"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"

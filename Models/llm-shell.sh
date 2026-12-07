@@ -18,6 +18,25 @@
 #
 # Environment overrides (all optional):
 #   SANDBOX, POLICY, HOST_IP, LLAMA_PORT, GATEWAY_PORT, LLAMA_SWAP_CONFIG
+# 
+# MACRO (OVERVIEW)
+# macros:
+# "root": "/Users/pedroamaral/models"
+# "conf": "/Users/pedroamaral/Documents/AI-Brain"
+# "bin": "llama-server --ui-config-file ${conf}/llama-conf.json"
+# "mmproj": "--image-min-tokens 1024 --mmproj ${root}"
+# "tool": "--tools all --agent --ui-mcp-proxy --ui-mcp-proxy-allow-private-urls"
+# "stdio": "--mcp-servers-config ${conf}/.mcp.json"
+# "reason": "--flash-attn on --reasoning-preserve"
+# "set": "--jinja -ngl 99 -t 4 -tb 4 -b 2048 --ctx-checkpoints 4"
+# "1-ram": "-ub 1024 --cache-ram 512"
+# "2-ram": "-ub 128 --cache-ram 256"
+# "1-slot": "--parallel 1"
+# "2-slot": "--parallel 2 --kv-unified"
+# "4-slot": "--parallel 4 --kv-unified"
+# "cache-q4": "--cache-type-k q4_0 --cache-type-v q4_0"
+#  "cache-q5": "--cache-type-k q5_1 --cache-type-v q5_1"
+#  "cache-q8": "--cache-type-k q8_0 --cache-type-v q8_0"
 set -euo pipefail
 
 SANDBOX="${SANDBOX:-llama-work}"

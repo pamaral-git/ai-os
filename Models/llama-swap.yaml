@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mostlygeek/llama-swap/refs/heads/main/config-schema.json
+# yaml-language-server: $schema=https://github.com/mostlygeek/llama-swap/raw/refs/heads/main/docs/config-schema.json
 
 healthCheckTimeout: 120
 globalTTL: 1200
@@ -45,6 +45,7 @@ models:
 
   (asr)audiocpp:
     name: "Audio.cpp (Auto)"
+    aliases: ["phonon-en", "phonon-pt", "ming3-tts-0.5b", "qwen3-tts-0.6b", "breeze-tts", "cohere-asr", "voxtral-asr"]
     description: "AI Speech and Voice"
     cmd: audiocpp_server --config ${root}/audio-cpp/audio-cpp.json --threads 4 --max-loaded-models 1 --idle-unload-ms 120000 --min-free-memory-mb 2048
     proxy: http://127.0.0.1:8808
@@ -54,6 +55,24 @@ models:
       out: [text, audio]
     ttl: 900
     unloadTimeout: 50
+
+  (audio)lfm3:
+    name: "LFM3 Audio 2B"
+    aliases: ["LFM3-Audio"]
+    description: "2B Native Speech-to-Speech, ASR & TTS"
+    capabilities:
+      in: [text, audio]
+      out: [text, audio]
+      tools: false
+      context: 32768
+    cmd: |
+      ${bin} --host 127.0.0.1 --port ${PORT}
+      -m ${root}/audio-cpp/liquid-3-audio/lfm-3-audio-2b.gguf
+      --mmproj ${root}/audio-cpp/liquid-3-audio/.mmproj-lfm-3-audio-2b.gguf
+      --tts-voice female --tts-lang en
+      ${set} ${cache-q8} -c 32768 ${2-slot}
+    ttl: 900
+    unloadTimeout: 35
 
 # - MLX INFERENCE ENGINE + RAPID-MLX + MFLUX
   (img)qwen:
@@ -425,12 +444,13 @@ matrix:
     afm: (fm)apple
     img: (img)qwen
     asr: (asr)audiocpp
+    l3a: (audio)lfm3
     emb: (emb)gemma
     sur: (ocr)surya
     cpr: (ocr)cpm
 
   sets:
-    alt: "afm & asr"
+    alt: "afm & (asr | l3a)"
     aid: "emb & (sur | cpr) & +alt"
     exp: "+alt & (ink | lfm | flt | qwe | gem | img)"
     qwn: "afm & qwn"
