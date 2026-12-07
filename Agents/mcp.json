@@ -1,144 +1,275 @@
-{
-  "Time": {
-    "type": "stdio",
-    "command": "docker",
-    "args": [
-      "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-      "--label", "com.docker.compose.project=mcp-servers",
-      "--label", "com.dockerCompose.service=time",
-      "mcp/time"
-    ]
-  },
-  "Files": {
-    "type": "stdio",
-    "command": "docker",
-    "args": [
-      "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-      "--label", "com.docker.compose.project=mcp-servers",
-      "--label", "com.dockerCompose.service=filesystem",
-      "-v", "/Users/local-path/workspace:/local-directory",
-      "mcp/filesystem",
-      "/local-directory"
-    ]
-  },
-  "Checklist": {
-    "type": "stdio",
-    "command": "docker",
-    "args": [
-      "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-      "--label", "com.docker.compose.project=mcp-servers",
-      "--label", "com.dockerCompose.service=checklist",
-      "mcp/server:latest",
-      "--mode=backend"
-    ]
-  },
-  "Browser": {
-    "type": "stdio",
-    "command": "node",
-    "args": [
-      "/Users/local-path/browser-mcp/node_modules/@browsermcp/mcp/dist/index.js"
-    ]
-  },
-  "Firecrawl-local": {
-			"type": "stdio",
-			"command": "/Users/pedroamaral/.cargo/bin/firecrawl-local",
-			"args": ["mcp"]
-		},
-  "DuckDuckGo": {
-    "type": "stdio",
-    "command": "docker",
-    "args": [
-      "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-      "--label", "com.docker.compose.project=mcp",
-      "--label", "com.dockerCompose.service=duckduckgo",
-      "mcp/duckduckgo"
-    ]
-  },
-  "Markdown": {
-    "type": "stdio",
-    "command": "docker",
-    "args": [
-      "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-      "--label", "com.docker.compose.project=mcp",
-      "--label", "com.dockerCompose.service=markdown",
-      "-v", "/Users/local-path/workspace:/local-directory",
-      "mcp/markitdown"
-    ]
-  },
-  "Thinking": {
-    "type": "stdio",
-    "command": "docker",
-    "args": [
-      "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-      "--label", "com.docker.compose.project=mcp",
-      "--label", "com.dockerCompose.service=thinking",
-      "mcp/sequentialthinking"
-    ]
-  },
-  "Memory": {
-    "type": "stdio",
-    "command": "docker",
-    "args": [
-      "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-      "--label", "com.docker.compose.project=mcp-servers",
-      "--label", "com.dockerCompose.service=memory",
-      "-v", "/Users/local-path/workspace:/local-directory",
-      "mcp/memory"
-    ]
-  },
-  "REA": {
-    "type": "stdio",
-    "command": "node",
-    "args": ["/Users/local-path/node_modules/rea-agents/scripts/rea.mjs", "mcp"]
-  },
-  "Agent-Browser": {
-    "type": "stdio",
-    "command": "agent-browser",
-    "args": ["mcp", "--tools", "all"]
-  },
-  "DeepWiki": {
-    "type": "http",
-    "url": "https://mcp.deepwiki.com/mcp"
-  },
-  "Film Flixor": {
-    "type": "http",
-    "url": "https://flixor.toolpipe.ai/mcp"
-  },
-  "Film Finder": {
-    "type": "http",
-    "url": "https://nuova.pro/api/mcp/moviepick"
-  },
-  "Hot AI 100": {
-    "type": "http",
-    "url": "https://www.hot100.ai/mcp"
-  },
-  "Equibles": {
-    "type": "http",
-    "url": "https://mcp.equibles.com/mcp"
-  },
-  "AlphaVantage": {
-    "type": "http",
-    "url": "https://mcp.alphavantage.co/mcp"
-  },
-  "YFinance": {
-    "type": "http",
-    "url": "https://gateway.mcpservers.org/yahoo-finance/mcp"
-  },
-  "Context7": {
-    "type": "http",
-    "enabled": true,
-    "url": "https://mcp.context7.com/mcp"
-  },
-  "Firecrawl": {
-    "type": "http",
-    "url": "https://mcp.firecrawl.dev/v2/mcp"
-  },
-  "Exa-AI": {
-    "type": "http",
-    "url": "https://mcp.exa.ai/mcp"
-  },
-  "Tavily": {
-    "type": "http",
-    "url": "https://mcp.tavily.com/mcp"
+{"section1": "remote-keyless",
+  "mcpServers": {
+    "DeepWiki": {
+      "type": "http",
+      "url": "https://mcp.deepwiki.com/mcp"
+    },
+    "Drawio": {
+      "type": "http",
+      "url": "https://mcp.draw.io/mcp"
+    },
+    "Git-Docs": {
+      "type": "http",
+      "url": "https://gitmcp.io/docs"
+    },
+    "Compiler": {
+      "type": "http",
+      "url": "https://godbolt.org/mcp"
+    },
+    "Movie-Flixor": {
+      "type": "http",
+      "url": "https://flixor.toolpipe.ai/mcp"
+    },
+    "Awesome-Lists": {
+      "type": "http",
+      "url": "https://www.context-awesome.com/api/mcp"
+    },
+    "Movie-Pick": {
+      "type": "http",
+      "url": "https://nuova.pro/api/mcp/moviepick"
+    },
+    "AI-100": {
+      "type": "http",
+      "url": "https://www.hot100.ai/mcp"
+    },
+    "MCP-Finder": {
+      "type": "http",
+      "url": "https://mcp.remote-mcp.com"
+    },
+    "Skills-Finder": {
+      "type": "http",
+      "url": "https://skillagent.dev/mcp"
+    },
+    "YFinance": {
+      "type": "http",
+      "url": "https://gateway.mcpservers.org/yahoo-finance/mcp"
+    },
+    "Compounding": {
+      "type": "http",
+      "url": "https://api.compoundinterest.ing/mcp"
+    },
+    "Cyber-Feed": {
+      "type": "http",
+      "url": "https://mcp.tweetfeed.live/"
+    },
+    "PoetryDB": {
+      "type": "http",
+      "url": "https://gateway.pipeworx.io/poetrydb/mcp"
+    },
+    "Gutenberg": {
+      "type": "http",
+      "url": "https://gutenberg.caseyjhand.com/mcp"
+    },
+    "OpenLibrary": {
+      "type": "http",
+      "url": "https://openlibrary.caseyjhand.com/mcp"
+    },
+    "Wikipedia": {
+      "type": "http",
+      "url": "https://wikipedia.caseyjhand.com/mcp"
+    },
+    "Classic-Literature": {
+      "type": "http",
+      "url": "https://classic-literature-bi.vercel.app/api/mcp"
+    },
+    "World-Cinema": {
+      "type": "http",
+      "url": "https://worldofcine.com/mcp"
+    },
+    "Movie-Recomendations": {
+      "type": "http",
+      "url": "https://goodrecmovies.com/mcp"
+    },
+
+"section2": "remote-auth",
+  "mcpServers": {
+    "Context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "Equibles": {
+      "type": "http",
+      "url": "https://mcp.equibles.com/mcp"
+    },
+    "HuggingFace": {
+      "type": "http",
+      "url": "https://huggingface.co/mcp"
+    },
+    "AlphaXIV": {
+      "type": "http",
+      "url": "https://api.alphaxiv.org/mcp/v1"
+    },
+    "Browsebase": {
+      "type": "http",
+      "url": "https://mcp.browserbase.com/mcp"
+    },
+    "Devpost": {
+      "type": "http",
+      "url": "https://devpost.com/mcp"
+    },
+    "Kaggle": {
+      "type": "http",
+      "url": "https://www.kaggle.com/mcp"
+    },
+    "AlphaVantage": {
+      "type": "http",
+      "url": "https://mcp.alphavantage.co/mcp"
+    },
+    "Openrouter": {
+      "type": "http",
+      "url": "https://mcp.openrouter.ai/mcp"
+    },
+    "Firecrawl": {
+      "type": "http",
+      "url": "https://mcp.firecrawl.dev/v2/mcp"
+    },
+    "Exa-AI": {
+      "type": "http",
+      "url": "https://mcp.exa.ai/mcp"
+    },
+    "Tavily": {
+      "type": "http",
+      "url": "https://mcp.tavily.com/mcp"
+    },
+
+"section3": "local-http",
+  "mcpServers": {  
+    "SearXNG": {
+      "type": "http",
+      "url": "http://127.0.0.1:8765/mcp",
+      "useProxy": false,
+  		"headers": {
+  			"Content-Type": "application/json",
+  			"Accept": "application/json, text/event-stream"
+  			}
+    },
+
+"section4": "stdio-local",
+    "mcpServers": {
+      "REA": {
+        "type": "stdio",
+        "command": "node",
+        "args": ["/Users/local-path/node_modules/rea-agents/scripts/rea.mjs", "mcp"]
+        },
+      "Agent-Browser": {
+        "type": "stdio",
+        "command": "agent-browser",
+        "args": ["mcp", "--tools", "all"]
+        },
+      "Repomix": {
+        "type": "stdio",
+        "command": "bun",
+        "args": ["-y", "repomix", "--mcp"]
+      },
+      "Context-Local": {
+        "command": "bun",
+        "args": ["~/.bun/bin/context", "serve", "--http", "8760"]
+      },
+      "Browser": {
+        "type": "stdio",
+        "command": "node",
+        "args": ["/Users/local-path/browser-mcp/node_modules/@browsermcp/mcp/dist/index.js"]
+      },
+      "Firecrawl-local": {
+        "type": "stdio",
+        "command": "~/.cargo/bin/firecrawl-local",
+        "args": ["mcp"]
+      }
+    },
+
+"section5": "stdio-docker",
+  "mcpServers": {  
+      "Checklist": {
+          "type": "stdio",
+          "command": "docker",
+           	"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+           		"--label",	"com.docker.compose.project=mcp",	"--label",
+              "com.docker.compose.service=checklist", "mayurkakade/mcp-server:latest", "--mode=backend"]
+      },
+      "Github": {
+        "type": "stdio",
+        "command": "docker",
+        "args": [
+          "run",
+          "-i",
+          "--rm",
+          "--init",
+          "--stop-timeout",
+          "2",
+          "--label",
+          "com.docker.compose.project=mcp",
+          "--label",
+          "com.docker.compose.service=github",
+          "-e",
+          "GITHUB_PERSONAL_ACCESS_TOKEN",
+          "ghcr.io/github/github-mcp-server"
+        ],
+        "env": {
+          "GITHUB_PERSONAL_ACCESS_TOKEN": "..."
+        }
+      },
+
+      "DuckDuckGo": {
+    		"command": "docker",
+    		"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+    				"--label",	"com.docker.compose.project=mcp",	"--label",
+          	"com.docker.compose.service=duckduckgo",	"mcp/duckduckgo"]
+    		},
+      "Thinking": {
+  			"command": "docker",
+  			"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+  				"--label",	"com.docker.compose.project=mcp",	"--label",
+  				"com.docker.compose.service=thinking", "mcp/sequentialthinking"]
+  		},
+      "Memory": {
+        "type": "stdio",
+        "command": "docker",
+        "args": [
+          "run", "-i", "--rm", "--init", "--stop-timeout", "2",
+          "--label", "com.docker.compose.project=mcp-servers",
+          "--label", "com.dockerCompose.service=memory",
+          "-v", "/Users/local-path/workspace:/local-directory",
+          "mcp/memory"]
+      },
+      "Time": {
+        "type": "stdio",
+        "command": "docker",
+        "args": [
+          "run", "-i", "--rm", "--init", "--stop-timeout", "2",
+          "--label", "com.docker.compose.project=mcp-servers",
+          "--label", "com.dockerCompose.service=time", "mcp/time"]
+      },
+      "Web": {
+    		"command": "docker",
+  			"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+  				"--label",	"com.docker.compose.project=mcp",	"--label",    				
+          "com.docker.compose.service=fetch", "mcp/fetch"]
+      },
+      "Youtube": {
+      	"command": "docker",
+      	"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
+      		"--label",	"com.docker.compose.project=mcp",	"--label",        		
+          "com.docker.compose.service=youtube", "mcp/youtube-transcript"]
+        },
+        "Markdown": {
+          "type": "stdio",
+          "command": "docker",
+          "args": [
+            "run", "-i", "--rm", "--init", "--stop-timeout", "2",
+            "--label", "com.docker.compose.project=mcp",
+            "--label", "com.dockerCompose.service=markdown",
+            "-v", "/Users/local-path/workspace:/local-directory",
+            "mcp/markitdown"]
+        },
+        "Files": {
+          "type": "stdio",
+          "command": "docker",
+          "args": [
+            "run", "-i", "--rm", "--init", "--stop-timeout", "2",
+            "--label", "com.docker.compose.project=mcp-servers",
+            "--label", "com.dockerCompose.service=filesystem",
+            "-v", "/Users/local-path/workspace:/local-directory",
+            "mcp/filesystem", "/local-directory"]
+        }
+      }
   }
-}

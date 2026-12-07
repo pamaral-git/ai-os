@@ -1,0 +1,182 @@
+{
+  "context_servers": {
+    "Context7": {
+      "enabled": true,
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "SearXNG": {
+      "enabled": true,
+      "url": "http://127.0.0.1:8765/mcp",
+      "headers": {
+        "Accept": "application/json, text/event-stream",
+        "Content-Type": "application/json"
+      }
+    },
+    "DeepWiki": {
+      "enabled": true,
+      "url": "https://mcp.deepwiki.com/mcp"
+    },
+    "Wikipedia": {
+      "enabled": false,
+      "url": "https://wikipedia.caseyjhand.com/mcp"
+    }
+  },
+  "document_symbols": "on",
+  "indent_guides": {
+    "background_coloring": "indent_aware",
+    "coloring": "indent_aware"
+  },
+  "use_display_p3": false,
+  "diagnostics": {
+    "lsp_pull_diagnostics": {
+      "enabled": false
+    }
+  },
+  "enable_language_server": true,
+  "diff_view_style": "unified",
+  "edit_predictions": {
+    "allow_data_collection": "no"
+  },
+  "soft_wrap_indent": "same",
+  "proxy": "",
+  "prettier": {
+    "allowed": true
+  },
+  "search": {
+    "include_ignored": true
+  },
+  "git_panel": {
+    "group_by": "staging",
+    "tree_view": true
+  },
+  "terminal": {
+    "minimum_contrast": 89.0,
+    "shell": "system",
+    "show_count_badge": true,
+    "dock": "right"
+  },
+  "project_panel": {
+    "hide_gitignore": true,
+    "sort_mode": "mixed",
+    "scrollbar": {
+      "horizontal_scroll": false,
+      "show": "never"
+    },
+    "indent_size": 18.0,
+    "git_status": true,
+    "folder_indicator": "icon",
+    "file_icons": true,
+    "entry_spacing": "standard",
+    "default_width": 239.0,
+    "dock": "left"
+  },
+  "agent": {
+    "inline_assistant_model": {
+      "provider": "llama.cpp",
+      "model": "(fm)apple",
+      "enable_thinking": false
+    },
+    "profiles": {
+      "minimal": {
+        "name": "Minimal",
+        "tools": {
+          "ask_user": false
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      },
+      "ask": {
+        "name": "Ask",
+        "tools": {
+          "ask_user": true,
+          "create_thread": true,
+          "diagnostics": true,
+          "fetch": true,
+          "find_path": true,
+          "find_references": true,
+          "get_code_actions": true,
+          "go_to_definition": true,
+          "grep": true,
+          "list_agents_and_models": true,
+          "list_directory": true,
+          "read_file": true,
+          "search_web": true,
+          "skill": true,
+          "spawn_agent": false
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      }
+    },
+    "default_profile": "minimal",
+    "thinking_display": "always_expanded",
+    "default_model": {
+      "provider": "mistral",
+      "model": "codestral-latest",
+      "enable_thinking": false
+    },
+    "threads_sidebar": {
+      "auto_open": true,
+      "position": "right"
+    },
+    "favorite_models": [
+      {
+        "provider": "llama.cpp",
+        "model": "qwen4",
+        "enable_thinking": false
+      },
+      {
+        "provider": "llama.cpp",
+        "model": "(fm)apple",
+        "enable_thinking": false
+      },
+      {
+        "provider": "llama.cpp",
+        "model": "minicpm",
+        "enable_thinking": false
+      }
+    ],
+    "model_parameters": []
+  },
+  "ui_font_family": "JetBrainsMono Nerd Font",
+  "icon_theme": "Zed (Default)",
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  },
+  "preview_tabs": {
+    "enabled": false
+  },
+  "minimap": {
+    "show": "never"
+  },
+  "reveal_if_open": true,
+  "autosave": {
+    "after_delay": {
+      "milliseconds": 1000
+    }
+  },
+  "buffer_font_fallbacks": [
+    "Menlo",
+    "Monaco",
+    "Courier New",
+    "monospace"
+  ],
+  "buffer_font_family": "JetBrainsMono Nerd Font",
+  "file_scan_exclusions": ["**/.env/**"],
+  "file_types": {
+    "dockercompose": [
+      "**-compose.yml",
+      "**-compose.yaml"
+    ]
+  },
+  "soft_wrap": "editor_width",
+  "base_keymap": "VSCode",
+  "ui_font_size": 15.0,
+  "buffer_font_size": 13.0,
+  "theme": {
+    "mode": "system",
+    "light": "Ayu Light",
+    "dark": "One Dark"
+  }
+}

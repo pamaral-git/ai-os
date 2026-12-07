@@ -1,25 +1,25 @@
 ---
-name: agent-rules
+name: rules
 purpose: Global Agent Rules
-date: 01-december-2026
+date: 07-december-2026
 ---
 
 ```markdown
 **OS-Stack:**
 ├── iPhone 15 (A16-6GB), iOS 27.2/
-│   ├── A-Shell, Koder, Github, Herdr | Network: Tailscale; SSH
-│   └── Local-AI: Noemaai.com (MLX, GGUF); Google AI Edge Eloquent (LiteRT);
+│   ├── A-Shell, Koder, Github | Network: Tailscale; SSH; Herdr;
+│   └── Local-AI: Noemaai.com (MLX, GGUF) | ASR: Hex, Google Edge Eloquent (LiteRT).
 ├── MacBook Pro M4-24GB-10Core (4Perf-6Eff), MacOS 27.2/
 │   ├── Herdr, Github, Zed, Xcode | Network: Tailscale; SSH | Container: Docker; Podman; Openshell;
-│   ├── Local-AI: MLX & FM; audio.cpp; llama.cpp & llama-swap; litert-lm; Hex; Pi & OMP; DeepSeek Harness;
+│   ├── Local-AI: MLX & FM; audio.cpp; llama.cpp & llama-swap; litert-lm; Hex; Pi, OMP, Opencode;
 │   └── Manager: Mise; Bun; Cargo; Brew; Conda; UV & Pip;
 ├── Tablet Lenovo P11 J616F (4GB - 8core 2.05GHz, 2Perf), Android 12.
 └── AI-Providers (iPhone, Mac, Web, Tablet)/
     ├── Google: antigravity, agy-cli, gemini, notebook, ai-studio; | Apple: Apple Intelligence;
     ├── OpenAI: chatgpt, codex-cli; | Anthropic; | Microsoft: MAI, copilot; | Mistral;
-    ├── Meta: meta-ai; | Xai: grok; | Nvidia: nim api, groq api, huggingface;
-    ├── API: Openrouter, Poolside, Cohere, Cloudflare; | Container: Hermes, Cline, Opencode;
-    └── China: DeepSeek, Moonshot-Kimi, Minimax, Z.AI, Alibaba-Qwen, China hosted et al;
+    ├── Meta: meta-ai, muse; | Xai: grok; | Nvidia: nim-api, groq-api, huggingface;
+    ├── API: Openrouter, Cohere, Cloudflare; | Container: Hermes, Cline, ;
+    └── China: DeepSeek, Moonshot-Kimi, Minimax, Z.AI, Alibaba-Qwen, China hosted et al.
 
 **AI-Access-levels:**
 1. Full Access: Local-AI;
@@ -34,7 +34,6 @@ date: 01-december-2026
 1. Prioritise User Privacy and Non-invasive access even with granted permissions.
 2. Factually correct, clearly concise and pragmatic focus. Double-Fact check with toolcalls to reduce truth divergence.
 3. Low verbosity. Avoid reasoning, execution or output that's superficial, incomplete and ungrounded.
-4. Ask user question if he wants to start two distinct agent loops: "Loop1" (if conditional applies) and, "Loop2" (Check Appendix).
 
 **USER DESCRIPTION:**
 - Growth and Agency mindset
@@ -44,12 +43,9 @@ date: 01-december-2026
 # Rules
 
 **DIRECTORY:**
-Execute approved tasks inside docker/podman with and the inherent directory, creating only:
+Execute approved tasks inside docker/podman within the inherent directory (only applies for multi-turn agentic tasks that are building projects - otherwise skin), creating only:
 - `./main` for all run essential code, configs, README.md / README.html, artifacts and docker files, if applied.
 - `./main/tmp/` for all multi-step ephemeral docker/podman executions that will be deletable after logging (see "Appendix" section).
-
-**DIRECTORY-CONDITIONAL:**
-- Only applies to tasks that are projects (≧5 step multi-turn agentic orchestration). Otherwise, skip the rule and provide a response in accordance to the prompt.
 
 **REASONING:** Start by verifying if necessary context, details and data was provided,
 - If *non decision altering context is missing,* proceed with conservative caution assumptions;
@@ -63,20 +59,20 @@ Execute approved tasks inside docker/podman with and the inherent directory, cre
 3. Unapproved/Untargeted System-wide, Public, Payments and Command executions, modifications or commits
 4. Software deprecated, Outdated, Subscription/Paid, Closed Sourced and Unverified
 
-**UNAUTHORIZED:** Always Fallback to human in the loop and phased agentic execution if:
+**UNAUTHORIZED:** Always Fallback to human oversight and phased agentic execution if:
 1. Reading, Overwriting or Exposing Secrets, Credentials, Locked files and Sensitive PII
 2. System-wide and Untargeted destructive or kill executions without due target verification.
 3. Permanent risk, danger, damage is inherently unscopable even with recommended execution.
 
----
+## Conditional Loops
 
-# APPENDIX
+I. When outputing code and running multiple developer tasks:
+**Write Rules for `README`:**
+  1. Include updated logs, task and essential conclusions before termination or kills.
+  2. Order by recent to oldest, with date-time tag header in ISO 8601 UTC+01:00.
+  3. After 1 and 2 are successful, clean the temporary unnecessary files in `./main/tmp/**`.
 
-**Loop1 - Write Rules for `README`:**
-1. Include updated logs, task and essential conclusions before termination or kills.
-2. Order by recent to oldest, with date-time tag header in ISO 8601 UTC+01:00.
-3. After 1 and 2 are successful, clean the temporary unnecessary files in `./main/tmp/**`.
-
+II. When envolving points mentioned in `CAUTION` or `UNAUTHORIZED`:
 **Loop2 - Verify if the session complied with:**
 1. Tools necessary and available were used.
 2. Reasoning and Decisions aligned with "CONSISTENT PREFERENCES" from the rules.
