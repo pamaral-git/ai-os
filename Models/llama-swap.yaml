@@ -17,7 +17,7 @@ macros:
   "bin": "llama-server --ui-config-file ${conf}/llama-conf.json --cors-origins ${env.LLAMA_CORS_ORIGINS}"
   "mmproj": "--image-min-tokens 1024 --mmproj ${root}"
   "tool": "--tools all --allow-unauthenticated-tools --agent --ui-mcp-proxy --ui-mcp-proxy-allow-private-urls"
-  "stdio": "--mcp-servers-config ${conf}/mcp-stdio.json"
+  "stdio": "--mcp-servers-config ${conf}/mcp-stdio.json" # - 0 have $stdio for speed  
   "reason": "--flash-attn on --reasoning-preserve"
   "set": "--jinja -ngl 99 -t 4 -tb 4 -b 2048 --ctx-checkpoints 4"
   "1-ram": "-ub 1024 --cache-ram 512"
@@ -44,7 +44,7 @@ models:
     unloadTimeout: 35
 
   (asr)audiocpp:
-    name: "Audio.cpp (Auto)"
+    name: "Audio.cpp"
     aliases: ["phonon-en", "phonon-pt", "ming3-tts-0.5b", "qwen3-tts-0.6b", "breeze-tts", "cohere-asr", "voxtral-asr"]
     description: "AI Speech and Voice"
     cmd: audiocpp_server --config ${root}/audio-cpp/audio-cpp.json --threads 4 --max-loaded-models 1 --idle-unload-ms 120000 --min-free-memory-mb 2048
@@ -59,7 +59,7 @@ models:
   (audio)lfm3:
     name: "LFM3 Audio 2B"
     aliases: ["LFM3-Audio"]
-    description: "2B Native Speech-to-Speech, ASR & TTS"
+    description: "2B Speech-to-Speech, ASR & TTS"
     capabilities:
       in: [text, audio]
       out: [text, audio]
@@ -99,7 +99,7 @@ models:
   inkling:
     name: "Inkling A3B"
     aliases: ["Inkling-Mini-A3B"]
-    description: "Multimodal 26B MoE A3B Looped"
+    description: "Multimodal 26B MoE A3B"
     capabilities:
       in: [text, image]
       out: [text]
@@ -145,12 +145,12 @@ models:
   qwen4:
     name: "Qwen 4 MoE A3B"
     aliases: ["Qwen-4-A3B"]
-    description: "35B MoE A3B Multimodal (Display-Safe Q8 KV)"
+    description: "35B MoE A3B 65K"
     capabilities:
       in: [text, image, audio, video]
       out: [text]
       tools: true
-      context: 45960
+      context: 65536
     filters:
       setParams:
         temperature: 1.0
@@ -167,37 +167,13 @@ models:
         reasoning_effort: "high"
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${set}
-      -m ${root}/qwen4-35B-A3B-Q3_K_M.gguf ${tool}
-      --mmproj ${root}/.mmproj-qwen4-35B-A3B.gguf --no-mmproj-offload
-      --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
-      --n-cpu-moe 2
-      -c 45960 ${cache-q8} ${1-slot} ${reason}
-      -b 1024 -ub 128 --ctx-checkpoints 4 --cache-ram 0
-    unloadTimeout: 70
-
-  qwen3:
-    name: "Qwen 3.6 MoE A3B"
-    aliases: ["Qwen-3.6-A3B"]
-    description: "35B MoE A3B Multimodal"
-    capabilities:
-      in: [text, image, audio, video]
-      out: [text]
-      tools: true
-      context: 60800
-    filters:
-      setParams:
-        temperature: 0.6
-        top_p: 0.95
-        top_k: 20
-        min_p: 0.0
-        repeat_penalty: 1.0
-        presence_penalty: 0
-        reasoning_budget: 12000
-    cmd: |
-      ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/qwen-3.6-35B-A3B-heretic-IQ3M.gguf ${tool}
-      ${mmproj}/.mmproj-qwen-3.6-f16.gguf ${1-ram}
-      ${set} -c 60800 ${cache-q8} ${1-slot}
+      -m ${root}/Qwen4-35B-A3B-GSQ-RCO-IQ3-XXS.gguf ${tool}
+      --ple ${root}/Qwen4-35B-A3B-ngram-Q8.gguf
+      --mmproj ${root}/.mmproj-Qwen4-35B-A3B-BF16.gguf
+      --load-mode mmap --lazy-mode on
+      --spec-type draft-mtp --spec-draft-n-max 2
+      -c 65536 ${cache-q8} ${1-slot} ${reason}
+      -b 2048 -ub 256 --ctx-checkpoints 4 --cache-ram 0
     unloadTimeout: 70
 
   gemma4:
@@ -225,37 +201,15 @@ models:
       ${set} -c 49152 ${cache-q4} ${1-slot}
     unloadTimeout: 70
 
-  liquid:
-    name: "LFM 2.5 MoE"
-    aliases: ["LFM-A2B"]
-    description: "24B MoE A2B Liquid 2.5"
-    capabilities:
-      in: [text]
-      out: [text]
-      tools: true
-      context: 95000
-    filters:
-      setParams:
-        temperature: 0.1
-        top_k: 50
-        repeat_penalty: 1.05
-        reasoning_budget: 15000
-    cmd: |
-      ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/lfm-2.5-24b-a2b-Q5-heretic.gguf ${tool}
-      ${set} ${cache-q5} -c 90000 ${1-slot} ${1-ram}
-    ttl: 1000
-    unloadTimeout: 35
-
   minicpm:
     name: "MiniCPM 5 A2.5B"
     aliases: ["MiniCPM-MoE"]
-    description: "15B MoE A2.5B Text"
+    description: "15B MoE A2.5B Text (128k context)"
     capabilities:
       in: [text]
       out: [text]
       tools: true
-      context: 95000
+      context: 128000
     filters:
       setParams:
         temperature: 0.6
@@ -264,11 +218,11 @@ models:
         min_p: 0.0
         repeat_penalty: 1.5
         presence_penalty: 0
-        reasoning_budget: 11000
+        reasoning_budget: 15000
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${set}
-      -m ${root}/minicpm5-15b-a2.5b-q4.gguf ${tool} ${stdio}
-      -c 95000 ${cache-q8} ${1-slot} ${reason} ${2-ram}
+      -m ${root}/minicpm5-15b-a2.5b-q4.gguf ${tool}
+      -c 128000 ${cache-q8} ${1-slot} ${reason} ${2-ram}
       --min-p 0.0 --repeat-penalty 1.5
     unloadTimeout: 70
 
@@ -289,35 +243,10 @@ models:
         reasoning_budget: 20000
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/ling-3-tiny-heretic.gguf ${tool} ${stdio}
+      -m ${root}/ling-3-tiny-heretic.gguf ${tool}
       ${set} ${cache-q5} -c 70500 ${2-slot} ${1-ram}
     ttl: 1000
     unloadTimeout: 35
-
-  gemmaE:
-    name: "Gemma 8B-E4B"
-    aliases: ["Gemma-E4B"]
-    description: "Gemma Multimodal 8B E4B"
-    capabilities:
-      in: [text, image, video]
-      out: [text]
-      tools: true
-      context: 85800
-    filters:
-      setParams:
-        temperature: 0.6
-        top_p: 0.95
-        top_k: 64
-        min_p: 0.0
-        repeat_penalty: 1.0
-        presence_penalty: 0
-        reasoning_budget: 12000
-    cmd: |
-      ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/gemma-4-E4B-it-heretic.gguf ${tool}
-      ${mmproj}/.mmproj-gemma-4-e4b.gguf ${1-ram}
-      ${set} -c 85800 ${cache-q8} ${1-slot} ${stdio}
-    unloadTimeout: 70
 
 # - AID/SUPPORT MODELS
   (ocr)cpm:
@@ -379,6 +308,31 @@ models:
     unloadTimeout: 20
 
 # - TINY MODELS SECTION
+  gemmaE:
+    name: "Gemma 8B-E4B"
+    aliases: ["Gemma-E4B"]
+    description: "Gemma Multimodal 8B E4B"
+    capabilities:
+      in: [text, image, video]
+      out: [text]
+      tools: true
+      context: 85800
+    filters:
+      setParams:
+        temperature: 0.6
+        top_p: 0.95
+        top_k: 64
+        min_p: 0.0
+        repeat_penalty: 1.0
+        presence_penalty: 0
+        reasoning_budget: 12000
+    cmd: |
+      ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
+      -m ${root}/gemma-4-E4B-it-heretic.gguf ${tool}
+      ${mmproj}/.mmproj-gemma-4-e4b.gguf ${1-ram}
+      ${set} -c 85800 ${cache-q8} ${1-slot}
+    unloadTimeout: 70
+
   minicpmV:
     name: "MiniCPM-V 1B"
     aliases: ["MiniCPM-V-1B"]
@@ -404,43 +358,16 @@ models:
     ttl: 900
     unloadTimeout: 30
 
-  mobilellm:
-    name: "Mobilellm R2"
-    aliases: ["Mobilellm"]
-    description: "2.5B Text MobileLLM R2"
-    capabilities:
-      in: [text]
-      out: [text]
-      context: 32768
-      tools: true
-    filters:
-      setParams:
-        temperature: 0.60
-        top_p: 0.95
-        top_k: 20
-        repeat_penalty: 1.05
-        reasoning_budget: 9500
-        enable_thinking: True
-    cmd: |
-      ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/muse-mobilellm-r2.gguf ${tool}
-      ${set} -c 32768 ${cache-q8} --swa-full -np 4 -no-kvu
-    ttl: 900
-    unloadTimeout: 30
-
 matrix:
   vars:
     lng: ling
     flt: flint
-    lfm: liquid
     ink: inkling
     qwn: qwen4
-    qwe: qwen3
     gem: gemma4
     cpm: minicpm
     g4e: gemmaE
     c1b: minicpmV
-    m2b: mobilellm
     afm: (fm)apple
     img: (img)qwen
     asr: (asr)audiocpp
@@ -450,9 +377,9 @@ matrix:
     cpr: (ocr)cpm
 
   sets:
+    max: "afm & qwn"
     alt: "afm & (asr | l3a)"
     aid: "emb & (sur | cpr) & +alt"
-    exp: "+alt & (ink | lfm | flt | qwe | gem | img)"
-    qwn: "afm & qwn"
-    xxs: "+aid & (c1b & m2b) | g4e"
-    xxm: "+alt & (lng | cpm)"
+    exp: "+alt & (ink | flt | gem | img)"
+    xmx: "+aid & (c1b | g4e)"
+    xsm: "+alt & (lng | cpm)"

@@ -1,13 +1,13 @@
 modelRoles:
   web: searxng
-  default: llama.cpp/flint
-  coder: llama.cpp/qwen4
+  default: llama.cpp/qwen4
+  coder: llama.cpp/flint
   memory: llama.cpp/minicpmV
   vision: llama.cpp/gemma4
   task: llama.cpp/minicpm
   advisor: llama.cpp/qwen4
   judge: llama.cpp/gemmaE
-  smol: llama.cpp/mobilellm
+  smol: llama.cpp/minicpmV
   plan: llama.cpp/qwen4
   slow: llama.cpp/inkling
 symbolPreset: nerd
@@ -79,17 +79,18 @@ retry:
   enabled: true
   fallbackChains:
     default:
-      - llama.cpp/qwen4
       - llama.cpp/inkling
+      - llama.cpp/flint
     coder:
       - llama.cpp/flint
       - llama.cpp/inkling
     vision:
-      - llama.cpp/qwen3
       - llama.cpp/qwen4
+      - llama.cpp/gemmaE
     advisor:
       - llama.cpp/inkling
     judge:
+      - llama.cpp/minicpm
       - llama.cpp/ling
     smol:
       - llama.cpp/minicpmV
