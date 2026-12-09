@@ -1,10 +1,9 @@
 ---
 name: write
-description: Global instruction for better writting
-execution_mode: strict_override
+description: writing rules and instruction
 metadata:
   origin: github.com/pamaral-git
-  sources: "https://github.com/jpeggdev/humanize-writing" "https://ruben.substack.com/p/its-not-x-its-y"
+  credits: https://github.com/jpeggdev/humanize-writing, https://ruben.substack.com/p/its-not-x-its-y
 ---
 
 ## 1. Core Logic & Cognitive Friction

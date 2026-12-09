@@ -41,19 +41,19 @@
         "sourceUri": "https://github.com/mattpocock/skills"
       },
       {
-        "name": "addy-web-quality-skills",
-        "sourceType": "github",
-        "sourceUri": "addyosmani/web-quality-skills"
-      },
-      {
         "name": "humanizer",
         "sourceType": "github",
-        "sourceUri": "blader/humanizer"
+        "sourceUri": "https://github.com/blader/humanizer"
       },
       {
         "name": "noodle",
         "sourceType": "github",
         "sourceUri": "https://github.com/poteto/noodle"
+      },
+      {
+        "name": "demolab",
+        "sourceType": "github",
+        "sourceUri": "https://github.com/google-gemini/demolab"
       },
       {
         "name": "chrome-dev",
