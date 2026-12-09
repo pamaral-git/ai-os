@@ -7,7 +7,7 @@ modelRoles:
   task: llama.cpp/minicpm
   advisor: llama.cpp/qwen4
   judge: llama.cpp/gemmaE
-  smol: llama.cpp/minicpmV
+  smol: llama.cpp/(fm)apple
   plan: llama.cpp/qwen4
   slow: llama.cpp/inkling
 symbolPreset: nerd
@@ -16,7 +16,7 @@ composer:
   tokenRate: true
 theme:
   dark: basalt
-  light: dark-github
+  light: dark-volcanic
 setupVersion: 3
 display:
   showTokenUsage: true
@@ -43,8 +43,10 @@ compaction:
   methodOrder:
     - shake
     - soft
-  thresholdPercent: 80
+  thresholdPercent: 85
   handoffSaveToDisk: true
+  dropUseless: true
+  experimentalContextManagement: true
 memory:
   backend: "off"
 autolearn:
@@ -124,7 +126,7 @@ spelling:
   autocomplete: "off"
 snapcompact:
   toolResults: false
-  shape: auto
+  shape: 5x8-bw
   systemPrompt: none
 bash:
   allowCompoundCommands: true
@@ -149,65 +151,7 @@ defaultThinkingLevel: auto
 prewalk:
   enabled: false
 disabledExtensions:
-  - skill:academic-rigor
-  - skill:ask-matt
-  - skill:claude-handoff
-  - skill:codebase-design
-  - skill:compact
-  - skill:domain-modeling
-  - skill:git-guardrails-claude-code
-  - skill:grill-me
-  - skill:grill-with-docs
-  - skill:grilling
-  - skill:handoff
-  - skill:implement
-  - skill:implement-spec
-  - skill:improve-codebase-architecture
-  - skill:loop-me
-  - skill:migrate-to-shoehorn
-  - skill:prototype
-  - skill:read-aloud
-  - skill:redact
-  - skill:research
-  - skill:resolving-merge-conflicts
-  - skill:retro
-  - skill:scaffold-exercises
-  - skill:setup-matt-pocock-skills
-  - skill:i-have-adhd
-  - skill:writing-shape
-  - skill:writing-fragments
-  - skill:writing-for-agents
-  - skill:writing-beats
-  - skill:write
-  - skill:world-monitor
-  - skill:wizard
-  - skill:wayfinder
-  - skill:wallpaper-render
-  - skill:wait-what
-  - skill:upscale-wallpaper
-  - skill:triage
-  - skill:tough-love
-  - skill:to-tickets
-  - skill:to-spec
-  - skill:to-questionnaire
-  - skill:teach
-  - skill:tdd
-  - skill:spoken-poetry
-  - skill:situation-monitor
-  - skill:setup-ts-deep-modules
-  - skill:setup-pre-commit
-  - skill:seo
-  - skill:performance
-  - skill:core-web-vitals
-  - skill:accessibility
-  - prompt:wallpaper
-  - skill:unslop
-  - skill:reverse-engineer-anything
-  - skill:sol-loop
-  - skill:leaving-pr-comments
-  - skill:how
-  - context-file:project:CLAUDE.md
-  - skill:karpathy-guidelines
+  - skill:... # - find skills on ai-os/Skills/
 enabledProviders: []
 extendedContext: true
 edit:

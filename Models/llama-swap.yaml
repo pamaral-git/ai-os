@@ -17,7 +17,7 @@ macros:
   "bin": "llama-server --ui-config-file ${conf}/llama-conf.json --cors-origins ${env.LLAMA_CORS_ORIGINS}"
   "mmproj": "--image-min-tokens 1024 --mmproj ${root}"
   "tool": "--tools all --allow-unauthenticated-tools --agent --ui-mcp-proxy --ui-mcp-proxy-allow-private-urls"
-  "stdio": "--mcp-servers-config ${conf}/mcp-stdio.json" # - 0 have $stdio for speed  
+  "stdio": "--mcp-servers-config ${conf}/mcp-stdio.json" # - Default No stdio for loading speed optimisation
   "reason": "--flash-attn on --reasoning-preserve"
   "set": "--jinja -ngl 99 -t 4 -tb 4 -b 2048 --ctx-checkpoints 4"
   "1-ram": "-ub 1024 --cache-ram 512"
