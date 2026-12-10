@@ -104,7 +104,7 @@ models:
       in: [text, image]
       out: [text]
       tools: true
-      context: 32000
+      context: 65536
     filters:
       setParams:
         temperature: 0.6
@@ -116,9 +116,9 @@ models:
         reasoning_budget: 11000
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${set}
-      -m ${root}/Inkling-2-Mini-IQ4XS.gguf ${tool}
+      -m ${root}/inkling-2-Mini-Uncensored-GSQ-RCO.gguf ${tool}
       ${mmproj}/.mmproj-Inkling-2-Mini-Q8_0.gguf
-      -c 32000 ${cache-q8} ${1-slot} ${reason} ${2-ram}
+      -c 65536 ${cache-q8} ${1-slot} ${reason} -ub 256
     unloadTimeout: 70
 
   flint:
@@ -248,7 +248,7 @@ models:
     ttl: 1000
     unloadTimeout: 35
 
-# - AID/SUPPORT MODELS
+# - AID-SUPPORT MODELS
   (ocr)cpm:
     name: "CPM OCR"
     description: "MINI CPM DSpark"
@@ -303,7 +303,7 @@ models:
       -m "/Users/pedroamaral/Library/Application Support/DigUp/Models/embeddinggemma-2-Q8_0.gguf"
       --mmproj "/Users/pedroamaral/Library/Application Support/DigUp/Models/mmproj-embeddinggemma-2-Q8_0.gguf"
       --embedding --pooling mean -ngl 99 --flash-attn on --image-min-tokens 1024
-      -c 8192 -b 8192 -ub 8192 --parallel 1 -t 4 -tb 4 --no-webui
+      -c 8192 -b 2048 -ub 2048 --parallel 1 -t 4 -tb 4 --no-webui
     ttl: 0
     unloadTimeout: 20
 
