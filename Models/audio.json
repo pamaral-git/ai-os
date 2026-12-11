@@ -6,54 +6,127 @@
   "threads": 4,
   "lazy_load": true,
   "max_loaded_models": 2,
-  "idle_unload_ms": 120000,
+  "idle_unload_ms": 600000,
   "min_free_memory_mb": 2048,
+  "peak_policy": "lookahead",
+  "ceiling_dbfs": -1,
   "models": [
+    {
+      "id": "gradium_phonon_40m_multilingual_safetensors",
+      "display_name": "Phonon 40m (Multilingual)",
+      "family": "gradium_phonon",
+      "path": "/Users/pedroamaral/models/audio-cpp/phonon-multi-40m/model.safetensors",
+      "task": "tts",
+      "mode": "offline",
+      "session_options": {
+        "gradium_phonon.offline_graph_capacity_mode": "tiered",
+        "gradium_phonon.voice_state_cache_slots": 4
+      },
+      "default_request_options": {
+        "temperature": 0.75,
+        "frames_after_eos": -1,
+        "text_chunk_size": 250
+      },
+      "default_voice_preset": "Poeta-Mulher",
+      "voice_presets": {
+        "Poeta-Mulher": {
+          "options": {
+            "voice_embedding_file": "/Users/pedroamaral/models/audio-cpp/phonon-multi-40m/Voz-PT-Poeta-M.safetensors"
+          }
+        },
+        "Poeta-Homem": {
+          "options": {
+            "voice_embedding_file": "/Users/pedroamaral/models/audio-cpp/phonon-multi-40m/Voz-PT-Poeta-H.safetensors"
+          }
+        }
+      }
+    },
+    {
+      "id": "phonon-en",
+      "display_name": "Phonon 40m (ENG)",
+      "family": "gradium_phonon",
+      "path": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/model.safetensors",
+      "task": "tts",
+      "mode": "offline",
+      "session_options": {
+        "gradium_phonon.offline_graph_capacity_mode": "tiered",
+        "gradium_phonon.voice_state_cache_slots": 6
+      },
+      "default_request_options": {
+        "temperature": 0.6,
+        "frames_after_eos": -1,
+        "text_chunk_size": 260
+      },
+      "default_voice_preset": "harper-us",
+      "voice_presets": {
+        "harper-us": {
+          "options": {
+            "voice_embedding_file": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/Gradium-Voices/US-Female-Harper.safetensors"
+          }
+        },
+        "juniper-us": {
+          "options": {
+            "voice_embedding_file": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/Gradium-Voices/US-Female-Juniper.safetensors"
+          }
+        },
+        "zoey-us": {
+          "options": {
+            "voice_embedding_file": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/Gradium-Voices/US-Female-Zoey.safetensors"
+          }
+        },
+        "bryony-uk": {
+          "options": {
+            "voice_embedding_file": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/Gradium-Voices/UK-Female-Bryony.safetensors"
+          }
+        },
+        "russell-uk": {
+          "options": {
+            "voice_embedding_file": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/Gradium-Voices/UK-Male-Russell.safetensors"
+          }
+        },
+        "default": {
+          "options": {
+            "voice_embedding_file": "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/default-voice.safetensors"
+          }
+        }
+      }
+    },
     {
       "id": "qwen3-tts-0.6b",
       "display_name": "Qwen 3 TTS (0.6B Base)",
       "family": "qwen3_tts",
-      "path": "./audio-cpp/qwen3-tts-12hz-0.6b-base-q8_0.gguf",
+      "path": "/Users/pedroamaral/models/audio-cpp/qwen3-tts-12hz-0.6b-base-q8_0.gguf",
       "task": "tts",
       "mode": "offline",
-      "default_request_options": {
-        "x_vector_only_mode": true
-      }
-    },
-    {
-      "id": "ming3-tts-0.5b",
-      "display_name": "Ming 3 TTS (0.5B)",
-      "family": "ming3_tts",
-      "path": "./audio-cpp/ming-3.0-tts-0.5b-q8_0.gguf",
-      "task": "tts",
-      "mode": "offline",
-      "default_request_options": {
-        "language": "en",
-        "guidance_scale": 2,
-        "trim_silence": true
+      "session_options": {
+        "qwen3_tts.stitch_decode": true,
+        "qwen3_tts.voice_prompt_cache_slots": 4
       },
-      "default_voice_preset": {
-        "voice_id": "US_Emma"
-      },
-      "voice_presets": {
-        "US_Emma": { "voice_id": "US_Emma" },
-        "US_James": { "voice_id": "US_James" },
-        "UK_George": { "voice_id": "UK_George" },
-        "UK_Charlotte": { "voice_id": "UK_Charlotte" }
+      "default_request_options": {
+        "x_vector_only_mode": false,
+        "text_chunk_size": 450,
+        "temperature": 0.85,
+        "repetition_penalty": 1.05
       }
     },
     {
       "id": "breeze-tts",
       "display_name": "Breeze 2 TTS",
       "family": "breeze_tts",
-      "path": "./audio-cpp/breeze-4bit/model.safetensors",
+      "path": "/Users/pedroamaral/models/audio-cpp/breeze-4bit/model.safetensors",
       "task": "vdes",
       "mode": "offline",
-      "default_voice_preset": {
-        "options": {
-          "instruct": "A warm, natural female narrator with calm pacing and studio clarity."
-        }
+      "session_options": {
+        "breeze_tts.bf16_activations": "on",
+        "breeze_tts.reference_cache_slots": 2
       },
+      "default_request_options": {
+        "text_chunk_size": 450,
+        "text_chunk_mode": "endline",
+        "temperature": 0.85,
+        "depth_temperature": 0.85
+      },
+      "default_voice_preset": "warm_female",
       "voice_presets": {
         "warm_female": {
           "options": {
@@ -73,70 +146,84 @@
       }
     },
     {
-      "id": "phonon-en",
-      "display_name": "Phonon 40m (ENG)",
-      "family": "gradium_phonon",
-      "path": "./audio-cpp/gradium-phonon-40m_en/model.safetensors",
+      "id": "ming3-tts-0.5b",
+      "display_name": "Ming 3 TTS (0.5B)",
+      "family": "ming3_tts",
+      "path": "/Users/pedroamaral/models/audio-cpp/ming-3.0-tts-0.5b-q8_0.gguf",
       "task": "tts",
       "mode": "offline",
       "session_options": {
-      "gradium_phonon.offline_graph_capacity_mode": "grow"
-        },
-        "default_request_options": {
-          "temperature": 0.3
-        },
-        "default_voice_preset": {
+        "ming3_tts.reference_cache": true
+      },
+      "default_request_options": {
+        "language": "en",
+        "guidance_scale": 2,
+        "trim_silence": true,
+        "text_chunk_size": 240,
+        "text_chunk_mode": "endline"
+      },
+      "default_voice_preset": "US_Emma",
+      "voice_presets": {
+        "US_Emma": {
+          "voice_id": "US_Emma",
           "options": {
-             "voice_embedding_file": "./audio-cpp/gradium-phonon-40m_en/Gradium-Voices/US-Female-Harper.safetensors"
-            }
+            "template_name": "ip"
+          }
         },
-        "voice_presets": {
-          "harper-us": {
-            "options": {
-              "voice_embedding_file": "./audio-cpp/gradium-phonon-40m_en/Gradium-Voices/US-Female-Harper.safetensors"
-              }
-          },
-          "juniper-us": {
-            "options": {
-              "voice_embedding_file": "./audio-cpp/gradium-phonon-40m_en/Gradium-Voices/US-Female-Juniper.safetensors"
-              }
-          },
-          "zoey-us": {
-            "options": {
-              "voice_embedding_file": "./audio-cpp/gradium-phonon-40m_en/Gradium-Voices/US-Female-Zoey.safetensors"
-              }
-          },
-          "bryony-uk": {
-            "options": {
-              "voice_embedding_file": "./models/audio-cpp/gradium-phonon-40m_en/Gradium-Voices/UK-Female-Bryony.safetensors"
-              }
-          },
-          "russell-uk": {
-            "options": {
-              "voice_embedding_file": "./models/audio-cpp/gradium-phonon-40m_en/Gradium-Voices/UK-Male-Russell.safetensors"
-              }
-          },
-          "default": {
-            "options": {
-              "voice_embedding_file": "./audio-cpp/gradium-phonon-40m_en/default-voice.safetensors"
-            }
+        "US_James": {
+          "voice_id": "US_James",
+          "options": {
+            "template_name": "ip"
+          }
+        },
+        "UK_George": {
+          "voice_id": "UK_George",
+          "options": {
+            "template_name": "ip"
+          }
+        },
+        "UK_Charlotte": {
+          "voice_id": "UK_Charlotte",
+          "options": {
+            "template_name": "ip"
           }
         }
-      },
-      {
-    "id": "cohere-asr",
-      "display_name": "Cohere ASR",
-      "family": "cohere_asr",
-      "path": "./audio-cpp/cohere-transcribe.gguf",
+      }
+    },
+    {
+      "id": "cohere-asr-2",
+      "display_name": "Cohere Transcribe 2.0",
+      "family": "cohere_asr2",
+      "path": "/Users/pedroamaral/Library/Application Support/hex/models/cohere-transcribe-2.0-Q8_0.gguf",
       "task": "asr",
       "mode": "offline"
     },
     {
-    "id": "voxtral-asr",
+      "id": "parakeet-tdt-0.6b-v3",
+      "display_name": "Parakeet-TDT 0.6B v3",
+      "family": "parakeet_tdt",
+      "path": "/Users/pedroamaral/Library/Application Support/hex/models/parakeet-tdt-0.6b-v3-Q8_0.gguf",
+      "task": "asr",
+      "mode": "offline",
+      "session_options": {
+        "parakeet_tdt.offline_mode": "auto",
+        "parakeet_tdt.vad_model_path": "/Users/pedroamaral/Library/Application Support/hex/models/silero-vad-v6.2-F32.gguf"
+      }
+    },
+    {
+      "id": "voxtral-asr",
       "display_name": "Voxtral ASR",
       "family": "voxtral_realtime",
-      "path": "./audio-cpp/Voxtral-Mini-4B-Realtime-2602.gguf",
+      "path": "/Users/pedroamaral/models/audio-cpp/Voxtral-Mini-4B-Realtime-2602.gguf",
       "task": "asr",
+      "mode": "offline"
+    },
+    {
+      "id": "silero-vad",
+      "display_name": "Silero VAD v6.2",
+      "family": "silero_vad",
+      "path": "/Users/pedroamaral/Library/Application Support/hex/models/silero-vad-v6.2-F32.gguf",
+      "task": "vad",
       "mode": "offline"
     }
   ]
