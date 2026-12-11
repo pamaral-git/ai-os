@@ -45,9 +45,18 @@ models:
 
   (asr)audiocpp:
     name: "Audio.cpp"
-    aliases: ["phonon-en", "phonon-pt", "ming3-tts-0.5b", "qwen3-tts-0.6b", "breeze-tts", "cohere-asr", "voxtral-asr"]
-    description: "AI Speech and Voice"
-    cmd: audiocpp_server --config ${root}/audio-cpp/audio-cpp.json --threads 4 --max-loaded-models 1 --idle-unload-ms 120000 --min-free-memory-mb 2048
+    aliases:
+      - "gradium_phonon_40m_multilingual_safetensors"
+      - "phonon-en"
+      - "qwen3-tts-0.6b"
+      - "breeze-tts"
+      - "ming3-tts-0.5b"
+      - "cohere-asr-2"
+      - "parakeet-tdt-0.6b-v3"
+      - "voxtral-asr"
+      - "silero-vad"
+    description: "AI Speech, Voice, ASR and VAD"
+    cmd: audiocpp_server --config ${root}/audio-cpp/audio-cpp.json --ui
     proxy: http://127.0.0.1:8808
     checkEndpoint: /health
     capabilities:
@@ -204,12 +213,12 @@ models:
   minicpm:
     name: "MiniCPM 5 A2.5B"
     aliases: ["MiniCPM-MoE"]
-    description: "15B MoE A2.5B Text (128k context)"
+    description: "15B MoE A2.5B Text"
     capabilities:
       in: [text]
       out: [text]
       tools: true
-      context: 128000
+      context: 65536
     filters:
       setParams:
         temperature: 0.6
@@ -222,8 +231,8 @@ models:
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${set}
       -m ${root}/minicpm5-15b-a2.5b-q4.gguf ${tool}
-      -c 128000 ${cache-q8} ${1-slot} ${reason} ${2-ram}
-      --min-p 0.0 --repeat-penalty 1.5
+      -c 65536 ${cache-q5} ${1-slot} ${reason} -ub 512
+      --cache-ram 256 --min-p 0.0 --repeat-penalty 1.5
     unloadTimeout: 70
 
   ling:
