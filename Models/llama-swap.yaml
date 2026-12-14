@@ -4,10 +4,13 @@ healthCheckTimeout: 120
 globalTTL: 1200
 logLevel: info
 logToStdout: proxy
-captureBuffer: 0
 startPort: 10001
 sendLoadingState: true
 includeAliasesInList: false
+captureBuffer: 2050
+store:
+  path: /Users/pedroamaral/Documents/AI-Llama/Stats/data-metrics.db
+  persistCaptures: true
 
 macros:
   "root": "/Users/pedroamaral/models"
@@ -36,26 +39,37 @@ models:
     name: "Apple Intelligence"
     description: "Apple Foundation Model"
     aliases: ["AFM"]
-    useModelName: "system"
+    useModelName: "pcc"
     cmd: /usr/bin/fm serve --host 127.0.0.1 --port ${PORT}
     proxy: http://127.0.0.1:${PORT}
     checkEndpoint: /health
     ttl: 0
     unloadTimeout: 35
 
-  (asr)audiocpp:
+  (gen)comfyUI:
+    name: "ComfyUI"
+    aliases: ["ideogram-4.6", "ltx-2.5", "comfy"]
+    description: "ComfyUI WebUI Interface Models"
+    cmd: bash -lc 'source .venv/bin/activate && comfy launch -- --listen 127.0.0.1 --port ${PORT}'
+    proxy: http://127.0.0.1:${PORT}
+    checkEndpoint: /system_stats
+    capabilities:
+      in: [text, image, audio]
+      out: [image, video]
+    ttl: 300
+    unloadTimeout: 60
+
+  (gen)audio:
     name: "Audio.cpp"
     aliases:
-      - "gradium_phonon_40m_multilingual_safetensors"
+      - "phonon-multi"
       - "phonon-en"
-      - "qwen3-tts-0.6b"
+      - "qwen-base"
       - "breeze-tts"
-      - "ming3-tts-0.5b"
-      - "cohere-asr-2"
-      - "parakeet-tdt-0.6b-v3"
-      - "voxtral-asr"
-      - "silero-vad"
-    description: "AI Speech, Voice, ASR and VAD"
+      - "cohere-nano"
+      - "voice-isolator"
+      - "magenta"
+    description: "AI Audio and Voice Studio"
     cmd: audiocpp_server --config ${root}/audio-cpp/audio-cpp.json --ui
     proxy: http://127.0.0.1:8808
     checkEndpoint: /health
@@ -65,31 +79,12 @@ models:
     ttl: 900
     unloadTimeout: 50
 
-  (audio)lfm3:
-    name: "LFM3 Audio 2B"
-    aliases: ["LFM3-Audio"]
-    description: "2B Speech-to-Speech, ASR & TTS"
-    capabilities:
-      in: [text, audio]
-      out: [text, audio]
-      tools: false
-      context: 32768
-    cmd: |
-      ${bin} --host 127.0.0.1 --port ${PORT}
-      -m ${root}/audio-cpp/liquid-3-audio/lfm-3-audio-2b.gguf
-      --mmproj ${root}/audio-cpp/liquid-3-audio/.mmproj-lfm-3-audio-2b.gguf
-      --tts-voice female --tts-lang en
-      ${set} ${cache-q8} -c 32768 ${2-slot}
-    ttl: 900
-    unloadTimeout: 35
-
-# - MLX INFERENCE ENGINE + RAPID-MLX + MFLUX
-  (img)qwen:
+  (gen)qwen:
     name: "Qwen Image 2.1 Turbo"
-    aliases: ["Qwen-Image"]
+    aliases: ["Qwen-Image"] 
+    description: "7B Dense Text to Image Model" # - MLX-MFLUX-RAPID MLX INFERENCE
     proxy: http://127.0.0.1:${PORT}
     checkEndpoint: /health
-    description: "7B Dense Text to Image Model"
     capabilities:
       in: [text]
       out: [image]
@@ -103,6 +98,24 @@ models:
       --host 127.0.0.1 --port ${PORT}
     ttl: 600
     unloadTimeout: 30
+
+  (gen)lfm:
+    name: "LFM3 Audio 2B"
+    aliases: ["LFM3-Audio"]
+    description: "2B Speech-to-Speech, ASR & TTS"
+    capabilities:
+      in: [text, audio]
+      out: [text, audio]
+      tools: false
+      context: 32768
+    cmd: |
+      ${bin} --host 127.0.0.1 --port ${PORT}
+      -m ${root}/lfm-3-audio-2b.gguf -c 32768 ${2-slot}
+      --mmproj ${root}/.mmproj-lfm-3-audio-2b.gguf
+      --tts-voice female --tts-lang en ${set} ${cache-q8} 
+    ttl: 900
+    unloadTimeout: 35
+
 
 # - MIXTURE OF EXPERT MODELS SECTION
   inkling:
@@ -177,7 +190,7 @@ models:
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${set}
       -m ${root}/Qwen4-35B-A3B-GSQ-RCO-IQ3-XXS.gguf ${tool}
-      --ple ${root}/Qwen4-35B-A3B-ngram-Q8.gguf
+      --ple ${root}/ngram-BF16-Qwen4-35B-A3B.gguf
       --mmproj ${root}/.mmproj-Qwen4-35B-A3B-BF16.gguf
       --load-mode mmap --lazy-mode on
       --spec-type draft-mtp --spec-draft-n-max 2
@@ -312,7 +325,7 @@ models:
       -m "/Users/pedroamaral/Library/Application Support/DigUp/Models/embeddinggemma-2-Q8_0.gguf"
       --mmproj "/Users/pedroamaral/Library/Application Support/DigUp/Models/mmproj-embeddinggemma-2-Q8_0.gguf"
       --embedding --pooling mean -ngl 99 --flash-attn on --image-min-tokens 1024
-      -c 8192 -b 2048 -ub 2048 --parallel 1 -t 4 -tb 4 --no-webui
+      -c 8192 -b 2048 -ub 2048 --parallel 1 -t 4 -tb 4
     ttl: 0
     unloadTimeout: 20
 
@@ -378,17 +391,19 @@ matrix:
     g4e: gemmaE
     c1b: minicpmV
     afm: (fm)apple
-    img: (img)qwen
-    asr: (asr)audiocpp
-    l3a: (audio)lfm3
+    lfm: (gen)lfm
+    img: (gen)qwen
+    cmf: (gen)comfyUI
+    asr: (gen)audio
     emb: (emb)gemma
     sur: (ocr)surya
     cpr: (ocr)cpm
 
   sets:
     max: "afm & qwn"
-    alt: "afm & (asr | l3a)"
+    alt: "afm & (asr | lfm)"
     aid: "emb & (sur | cpr) & +alt"
+    gen: "+alt & (img | cmf)"
     exp: "+alt & (ink | flt | gem | img)"
     xmx: "+aid & (c1b | g4e)"
     xsm: "+alt & (lng | cpm)"
