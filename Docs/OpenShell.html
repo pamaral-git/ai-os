@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OpenShell - DeepSeek Harness - llama-swap</title>
+  <title>OpenShell - DeepSeek Harness - Llama</title>
   <style>
     :root {
       --bg: #141415;
@@ -19,6 +19,8 @@
       --accent-soft: rgba(88, 166, 255, 0.12);
       --success: #3fb950;
       --danger: #f85149;
+      --warn: #d29922;
+      --warn-soft: rgba(210, 153, 34, 0.12);
       --code-bg: #0d0d0e;
       --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
       --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif;
@@ -38,6 +40,8 @@
       --accent-soft: rgba(9, 105, 218, 0.08);
       --success: #1a7f37;
       --danger: #cf222e;
+      --warn: #9a6700;
+      --warn-soft: rgba(154, 103, 0, 0.08);
       --code-bg: #f6f8fa;
     }
 
@@ -127,11 +131,14 @@
       padding-bottom: 24px;
       border-bottom: 1px solid var(--border);
       margin-bottom: 36px;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     .doc-meta {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
     }
     .meta-tag {
       font-size: 11px;
@@ -209,6 +216,14 @@
       margin-bottom: 14px;
     }
 
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
     strong {
       color: var(--text);
       font-weight: 500;
@@ -229,11 +244,19 @@
       padding: 18px 20px;
       margin-bottom: 20px;
     }
+    .panel.callout-warn {
+      border-color: rgba(210, 153, 34, 0.35);
+      background: var(--warn-soft);
+    }
+    .panel.callout-warn .panel-tag {
+      color: var(--warn);
+    }
     .panel-header {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
       margin-bottom: 10px;
+      gap: 12px;
     }
     .panel-title {
       font-size: 13px;
@@ -337,6 +360,7 @@
       text-align: left;
       font-size: 12.5px;
       border-bottom: 1px solid var(--border);
+      vertical-align: top;
     }
     th {
       background: var(--card-bg);
@@ -365,34 +389,37 @@
   <nav id="sidebar">
     <div class="brand">
       <div class="brand-title">OpenShell Stack</div>
-      <div class="brand-subtitle">Sandboxed Inference & Harness</div>
+      <div class="brand-subtitle">Sandboxed Inference &amp; Harness</div>
     </div>
 
     <div class="nav-group-title">Architecture</div>
     <ul>
       <li><a href="#model-architecture" class="active">Security Model</a></li>
-      <li><a href="#topology">Network & Ports</a></li>
+      <li><a href="#openshell-evolution">CNCF &amp; Repo Split (v0.1.11+)</a></li>
+      <li><a href="#topology">Network &amp; Ports</a></li>
     </ul>
 
-    <div class="nav-group-title">Frontends & Harnesses</div>
+    <div class="nav-group-title">Frontends &amp; Harnesses</div>
     <ul>
+      <li><a href="#openshell-webui">OpenShell Web UIs</a></li>
       <li><a href="#deepseek-harness">DeepSeek Harness</a></li>
       <li><a href="#cli-workflow">Universal CLI Runner</a></li>
     </ul>
 
-    <div class="nav-group-title">Configuration & Tools</div>
+    <div class="nav-group-title">Configuration &amp; Tools</div>
     <ul>
       <li><a href="#model-sanitizer">Model Sanitizer Tool</a></li>
       <li><a href="#config-reference">Configuration Reference</a></li>
       <li><a href="#verification-probes">Security Probe Matrix</a></li>
-      <li><a href="#troubleshooting">Operations & Recovery</a></li>
+      <li><a href="#troubleshooting">Operations &amp; Recovery</a></li>
     </ul>
   </nav>
 
   <main id="content">
     <div class="top-bar">
       <div class="doc-meta">
-        <span class="meta-tag active">OpenShell</span>
+        <span class="meta-tag active">ai-openshell (CNCF)</span>
+        <span class="meta-tag">v0.1.11+ Split</span>
         <span class="meta-tag">Rootless Podman</span>
         <span class="meta-tag">Localhost:9008</span>
         <span class="meta-tag">DSH</span>
@@ -400,14 +427,14 @@
       <button class="theme-button" onclick="toggleTheme()">Theme</button>
     </div>
 
-    <h1>OpenShell & DeepSeek Harness Reference</h1>
+    <h1>OpenShell &amp; DeepSeek Harness Reference</h1>
     <p class="intro-lead">
-      Architectural specification, configuration manual, and operational guide for running sandboxed local coding agents with native Metal acceleration on Apple Silicon.
+      Architectural specification, repository reference, configuration manual, and operational guide for running sandboxed local coding agents with native Metal acceleration on Apple Silicon.
     </p>
 
     <!-- SECTION 1 -->
     <section id="model-architecture">
-      <h2><span class="section-num">01</span> Security Architecture & Boundary Model</h2>
+      <h2><span class="section-num">01</span> Security Architecture &amp; Boundary Model</h2>
 
       <p>
         Autonomous coding agents inspect unknown code, generate shell commands, and execute tool calls. Running them unsandboxed on macOS exposes developer credentials, SSH keys, private project files, and system shells to prompt injection or model hallucination.
@@ -427,19 +454,114 @@
     </section>
 
     <!-- SECTION 2 -->
+    <section id="openshell-evolution">
+      <h2><span class="section-num">02</span> OpenShell CNCF Move &amp; v0.1.11+ Repository Split</h2>
+
+      <p>
+        In <strong>November 2026</strong>, NVIDIA contributed OpenShell to the <strong>Cloud Native Computing Foundation (CNCF)</strong> as a Sandbox project, moving official development from <code>NVIDIA/OpenShell</code> to the vendor-neutral <code>ai-openshell</code> GitHub organization. Starting with <strong>v0.1.11</strong>, the codebase was reorganized into separate repositories for the core engine, local desktop compute drivers, and the web admin UI.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Repository</th>
+            <th>Role</th>
+            <th>What It Contains</th>
+            <th>Do You Install It Separately?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>ai-openshell/openshell</code></strong></td>
+            <td>Core engine &amp; CLI</td>
+            <td>Core control plane, Kubernetes support, <code>openshell</code> CLI, and unified installer/release packages.</td>
+            <td><strong>Yes</strong> — standard install/upgrade source.</td>
+          </tr>
+          <tr>
+            <td><strong><code>ai-openshell/desktop</code></strong></td>
+            <td>Backend local compute drivers <em>(not a GUI)</em></td>
+            <td>Rust drivers for Docker, Podman, and VMs, shared container runtime (<code>openshell-container-runtime</code>), and VM build scripts. Launched as background processes by the OpenShell gateway.</td>
+            <td><strong>No</strong> — automatically bundled into stable end-user packages (<code>.deb</code>, <code>.rpm</code>, Homebrew, Snap).</td>
+          </tr>
+          <tr>
+            <td><strong><code>ai-openshell/console</code></strong></td>
+            <td>Official Web Admin UI (OpenShell Dashboard)</td>
+            <td>Standalone browser UI container (<code>quay.io/ai-openshell/console</code>) for managing sandboxes, terminals, files, and network policies.</td>
+            <td><strong>Optional</strong> — run as a standalone container alongside your existing local gateway.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Pre-v0.1.11 vs. Post-v0.1.11 Differences</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Area</th>
+            <th>Before Split (&lt; v0.1.11)</th>
+            <th>Current (v0.1.11+ / CNCF)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>GitHub Organization</strong></td>
+            <td><code>NVIDIA/OpenShell</code> (single monorepo)</td>
+            <td><code>ai-openshell</code> (CNCF Sandbox: <code>openshell</code>, <code>desktop</code>, <code>console</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>Container Registry</strong></td>
+            <td>Legacy NVIDIA container registry</td>
+            <td><code>quay.io/ai-openshell</code></td>
+          </tr>
+          <tr>
+            <td><strong>Main Installer URL</strong></td>
+            <td>Pointed to <code>NVIDIA/OpenShell</code></td>
+            <td>Points to <code>ai-openshell/openshell</code></td>
+          </tr>
+          <tr>
+            <td><strong>Local Compute Drivers</strong></td>
+            <td>In-tree inside the main monorepo</td>
+            <td>Maintained &amp; tested independently in <code>ai-openshell/desktop</code>, then bundled back into stable release packages</td>
+          </tr>
+          <tr>
+            <td><strong>Normal CLI &amp; Gateway Usage</strong></td>
+            <td><code>openshell</code> CLI + local gateway (<code>127.0.0.1:17670</code>)</td>
+            <td><strong>Unchanged</strong> — same CLI commands, local gateway, and upgrade workflow</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Existing Pre-Split Installations: What You Actually Need to Do</span>
+          <span class="panel-tag">upgrade-impact</span>
+        </div>
+        <ul>
+          <li><strong>No separate driver install:</strong> If you installed OpenShell before the <code>v0.1.11</code> split, you do <em>not</em> need to install anything from <code>ai-openshell/desktop</code>. Your installation already includes the local compute drivers, and future stable releases continue bundling them automatically.</li>
+          <li><strong>When <code>ai-openshell/desktop</code> matters:</strong> Only if you are contributing Rust code to the Docker, Podman, or VM drivers, or manually testing unreleased nightly/dev driver builds.</li>
+          <li><strong>Registry awareness:</strong> Expect container image pulls (including the official Dashboard) to reference <code>quay.io/ai-openshell</code> rather than the old NVIDIA registry.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
     <section id="topology">
-      <h2><span class="section-num">02</span> Address Topology & Network Routing</h2>
+      <h2><span class="section-num">03</span> Address Topology &amp; Network Routing</h2>
 
       <div class="schematic-box">
 +-----------------------------------------------------------------------------------------+
 |                                          HOST                                           |
 |                                                                                         |
 |          [Port 8080] Main llama                       [Port 9008] Sandboxed llama       |
-|  - Tools: enabled (host shell, MCP)               - Tools: NONE (stripped & verified)   |
+|  - Tools: enabled (host shell, MCP)               - Tools: NONE (stripped &amp; verified)   |
 |  - Config: ~/models/llama-swap.yaml              - Config: ~/models/llama-shell.yaml    |
 |                                                          ^                              |
 |  [Port 17670] OpenShell Gateway (mTLS loopback)          | (gvproxy translation)        |
-|  - compute_driver = "podman"                             |                              |
+|  - compute_driver = "podman" (bundled from ai-openshell/desktop)                        |
+|  - mTLS certs: ~/.config/openshell/gateways/openshell/mtls                              |
+|                                                          |                              |
+|  [Optional Web UIs -> Gateway :17670]                    |                              |
+|  - Official Dashboard (ai-openshell/console): container :8080 (remap if Main llama uses :8080)
+|  - Community Web UI (shaharia-lab/openshell-webui): 127.0.0.1:8787                      |
 +----------------------------------------------------------|------------------------------+
                                                            |
              +---------------------------------------------+
@@ -467,16 +589,22 @@
           <tr>
             <th>Context</th>
             <th>Target Address</th>
-            <th>Allowed Routes</th>
+            <th>Allowed Routes / Purpose</th>
             <th>Enforcement</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>Host</strong></td>
+            <td><strong>Host Inference (Sandboxed)</strong></td>
             <td><code>127.0.0.1:9008</code></td>
-            <td>All</td>
+            <td>All (sanitized, no tools/MCP)</td>
             <td>Loopback only; launcher preflight validation</td>
+          </tr>
+          <tr>
+            <td><strong>OpenShell Gateway</strong></td>
+            <td><code>https://127.0.0.1:17670</code></td>
+            <td>Sandbox control plane &amp; driver orchestration</td>
+            <td>Local mTLS certificates (<code>~/.config/openshell/gateways/openshell/mtls</code>)</td>
           </tr>
           <tr>
             <td><strong>Sandbox Container</strong></td>
@@ -488,21 +616,113 @@
             <td><strong>DeepSeek Harness Relay</strong></td>
             <td><code>192.168.127.254:9008</code></td>
             <td><code>/v1/models</code>, <code>/v1/chat/completions</code></td>
-            <td>Container namespace iptables & relay validation</td>
+            <td>Container namespace iptables &amp; relay validation</td>
           </tr>
           <tr>
-            <td><strong>Browser Frontend</strong></td>
+            <td><strong>DeepSeek Harness UI</strong></td>
             <td><code>127.0.0.1:8999/?token=...</code></td>
-            <td>UI & local session API</td>
+            <td>Agent UI &amp; local session API</td>
             <td>HttpOnly cookie authentication; Host/Origin validation</td>
+          </tr>
+          <tr>
+            <td><strong>OpenShell Dashboard (Official)</strong></td>
+            <td><code>http://127.0.0.1:8080</code> <em>(default)</em></td>
+            <td>Sandbox management, terminal, files, policy editor</td>
+            <td>Read-only mTLS mount to gateway <code>:17670</code>; auth disabled for local-only use</td>
+          </tr>
+          <tr>
+            <td><strong>Community Web UI (Lightweight)</strong></td>
+            <td><code>http://127.0.0.1:8787</code></td>
+            <td>Local OpenShell sandbox dashboard</td>
+            <td>Reads existing <code>~/.config/openshell</code> credentials</td>
           </tr>
         </tbody>
       </table>
     </section>
 
-    <!-- SECTION 3 -->
+    <!-- SECTION 4 -->
+    <section id="openshell-webui">
+      <h2><span class="section-num">04</span> OpenShell Web UIs: Dashboard &amp; Community UI</h2>
+
+      <p>
+        While OpenShell is primarily driven through its CLI, two browser-based admin interfaces can attach directly to your existing local gateway (<code>https://127.0.0.1:17670</code>) without reinstalling or modifying your OpenShell setup.
+      </p>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">1. Official Web Admin UI — OpenShell Dashboard (<code>ai-openshell/console</code>)</span>
+          <span class="panel-tag">quay.io/ai-openshell/console</span>
+        </div>
+        <p>
+          Maintained under the CNCF <code>ai-openshell/console</code> repository, the official Dashboard runs as a standalone container that connects to your local gateway via its existing mTLS certificates. It provides a browser interface to create and manage sandboxes, open an interactive terminal, upload/download files, and edit network policies.
+        </p>
+        <ol>
+          <li><strong>Verify gateway &amp; version:</strong> Run <code>openshell status</code> and <code>openshell --version</code>. Match the container image tag to your gateway's major/minor release (for example, <code>quay.io/ai-openshell/console:0.1</code> for a <code>0.1.x</code> gateway).</li>
+          <li><strong>Launch the container:</strong> Run <code>quay.io/ai-openshell/console:0.1</code> with your local mTLS folder (<code>~/.config/openshell/gateways/openshell/mtls</code>) mounted read-only, pointed at <code>https://127.0.0.1:17670</code> with authentication disabled for local use. Consult the <code>ai-openshell/console</code> README for the exact CLI flags and environment variables (and macOS host-networking flags).</li>
+          <li><strong>Open in browser:</strong> By default, the dashboard serves on port <code>8080</code> (<code>http://127.0.0.1:8080</code>).</li>
+        </ol>
+      </div>
+
+      <div class="panel callout-warn">
+        <div class="panel-header">
+          <span class="panel-title">Port 8080 Conflict Note (Host Stack)</span>
+          <span class="panel-tag">port-collision</span>
+        </div>
+        <p style="margin-bottom: 0;">
+          In this setup, host port <strong>8080</strong> is already reserved for the primary <code>llama-swap</code> instance. If you run the official OpenShell Dashboard alongside main <code>llama-swap</code>, map the container's port <code>8080</code> to a free localhost port (e.g., <code>127.0.0.1:8082:8080</code>) when launching the container.
+        </p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">2. Alternative Lightweight Option — <code>shaharia-lab/openshell-webui</code></span>
+          <span class="panel-tag">third-party</span>
+        </div>
+        <p style="margin-bottom: 0;">
+          If you want a lightweight alternative to running the official console container, the community project <code>shaharia-lab/openshell-webui</code> ships as a single self-contained binary (or Docker image). It automatically reads your existing <code>~/.config/openshell</code> credentials and serves a local dashboard on port <strong>8787</strong> (<code>http://127.0.0.1:8787</code>), avoiding any conflict with port <code>8080</code>.
+        </p>
+      </div>
+
+      <h3>Web UI Comparison</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Interface</th>
+            <th>Source</th>
+            <th>Packaging</th>
+            <th>Default Port</th>
+            <th>Best For</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>OpenShell Dashboard</strong></td>
+            <td><code>ai-openshell/console</code> (Official)</td>
+            <td>Container (<code>quay.io/ai-openshell/console:0.1</code>)</td>
+            <td><code>8080</code> <em>(remap if 8080 in use)</em></td>
+            <td>Full sandbox lifecycle, interactive terminal, file transfer, and network policy editing</td>
+          </tr>
+          <tr>
+            <td><strong>Community Web UI</strong></td>
+            <td><code>shaharia-lab/openshell-webui</code></td>
+            <td>Single binary or Docker image</td>
+            <td><code>8787</code></td>
+            <td>Minimal-overhead local dashboard auto-reading <code>~/.config/openshell</code></td>
+          </tr>
+          <tr>
+            <td><strong>DeepSeek Harness</strong></td>
+            <td>Local dual-container stack</td>
+            <td>Podman / Docker Compose</td>
+            <td><code>8999</code></td>
+            <td>Airgapped or contained-web coding agent workspace talking directly to port <code>9008</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 5 -->
     <section id="deepseek-harness">
-      <h2><span class="section-num">03</span> DeepSeek Harness: Profiles &amp; Workspaces</h2>
+      <h2><span class="section-num">05</span> DeepSeek Harness: Profiles &amp; Workspaces</h2>
 
       <p>
         DeepSeek Harness provides a browser-based agent workspace that solves the configuration creep of host-installed tools like OMP or Pi, which can accidentally mount host directories or execute unsanctioned plugins. It runs in unprivileged containers with dual operational profiles and dual storage binding options.
@@ -611,9 +831,9 @@ http://127.0.0.1:8999/?token=...</code></pre>
       </table>
     </section>
 
-    <!-- SECTION 4 -->
+    <!-- SECTION 6 -->
     <section id="cli-workflow">
-      <h2><span class="section-num">04</span> Universal CLI Project Runner</h2>
+      <h2><span class="section-num">06</span> Universal CLI Project Runner</h2>
 
       <p>
         When you want to run terminal tools (e.g., Python scripts, build tasks, git commands) against local code while maintaining sandbox guarantees, use the <code>run</code> subcommand. It dynamically maps your current working directory (<code>/</code>) into the sandbox.
@@ -644,9 +864,9 @@ http://127.0.0.1:8999/?token=...</code></pre>
       </div>
     </section>
 
-    <!-- SECTION 5 -->
+    <!-- SECTION 7 -->
     <section id="model-sanitizer">
-      <h2><span class="section-num">05</span> Model Sanitizer Tool (<code>generate-shell-swap.py</code>)</h2>
+      <h2><span class="section-num">07</span> Model Sanitizer Tool (<code>generate-shell-swap.py</code>)</h2>
 
       <p>
         The sanitizer script ingests your primary <code>llama-swap.yaml</code> and transforms it into a safe, fail-closed <code>llama-shell.yaml</code>.
@@ -675,16 +895,16 @@ python3 ./Config/create-llama-shell.py --models ling,qwen4b,xspark</code></pre>
       </div>
     </section>
 
-    <!-- SECTION 6 -->
+    <!-- SECTION 8 -->
     <section id="config-reference">
-      <h2><span class="section-num">06</span> Configuration Reference</h2>
+      <h2><span class="section-num">08</span> Configuration Reference</h2>
 
       <h3>1. DeepSeek Harness Compose (<code>~/Config/Openshell/docker-compose.yml</code>)</h3>
       <div class="code-box">
         <div class="code-toolbar"><span>docker-compose.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
         <pre><code>name: deepseek-harness
 
-            x-restrictions: &restrictions
+            x-restrictions: &amp;restrictions
               read_only: true
               security_opt: [no-new-privileges:true]
               cap_drop: [ALL]
@@ -692,7 +912,7 @@ python3 ./Config/create-llama-shell.py --models ling,qwen4b,xspark</code></pre>
 
             services:
               ui:
-                <<: *restrictions
+                &lt;&lt;: *restrictions
                 image: localhost/deepseek-harness-boundary:0.2.0-rc.2
                 cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
                 environment:
@@ -715,14 +935,14 @@ python3 ./Config/create-llama-shell.py --models ling,qwen4b,xspark</code></pre>
                 mem_limit: 256m
                 cpus: 0.5
                 healthcheck:
-                  test: [CMD, node, -e, "fetch('http://127.0.0.1:8081/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+                  test: [CMD, node, -e, "fetch('http://127.0.0.1:8081/healthz').then(r=&gt;process.exit(r.ok?0:1)).catch(()=&gt;process.exit(1))"]
                   interval: 5s
                   timeout: 3s
                   retries: 12
                 networks: [boundary]
 
               core:
-                <<: *restrictions
+                &lt;&lt;: *restrictions
                 image: localhost/deepseek-harness-core:0.2.0-rc.2
                 network_mode: service:ui
                 depends_on:
@@ -750,7 +970,7 @@ python3 ./Config/create-llama-shell.py --models ling,qwen4b,xspark</code></pre>
                 cpus: 2
                 init: true
                 healthcheck:
-                  test: [CMD, node, -e, "fetch('http://127.0.0.1:3080/').then(r=>process.exit([200,401].includes(r.status)?0:1)).catch(()=>process.exit(1))"]
+                  test: [CMD, node, -e, "fetch('http://127.0.0.1:3080/').then(r=&gt;process.exit([200,401].includes(r.status)?0:1)).catch(()=&gt;process.exit(1))"]
                   interval: 10s
                   timeout: 5s
                   retries: 12
@@ -824,9 +1044,9 @@ python3 ./Config/create-llama-shell.py --models ling,qwen4b,xspark</code></pre>
       </div>
     </section>
 
-    <!-- SECTION 7 -->
+    <!-- SECTION 9 -->
     <section id="verification-probes">
-      <h2><span class="section-num">07</span> Security Probe Verification Matrix</h2>
+      <h2><span class="section-num">09</span> Security Probe Verification Matrix</h2>
 
       <p>
         The launcher (<code>llm-shell.sh up</code>) executes automated negative and positive control probes prior to serving models:
@@ -882,29 +1102,32 @@ python3 ./Config/create-llama-shell.py --models ling,qwen4b,xspark</code></pre>
       </table>
     </section>
 
-    <!-- SECTION 8 -->
+    <!-- SECTION 10 -->
     <section id="troubleshooting">
-      <h2><span class="section-num">08</span> Operations & Troubleshooting</h2>
+      <h2><span class="section-num">10</span> Operations &amp; Troubleshooting</h2>
 
       <div class="panel">
         <div class="panel-header">
-          <span class="panel-title">1. Gateway Service Status</span>
+          <span class="panel-title">1. Gateway Service &amp; Version Check</span>
           <span class="panel-tag">openshell</span>
         </div>
-        <p>If OpenShell reports disconnected or inactive gateway:</p>
+        <p>Check your installed version (to match the <code>quay.io/ai-openshell/console</code> major/minor tag) or re-register the local mTLS gateway if disconnected:</p>
         <div class="code-box">
           <div class="code-toolbar"><span>Terminal</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-          <pre><code># Re-register local mTLS gateway
-openshell gateway add https://localhost:17670 --local --name openshell 2>&1 || true
-openshell gateway select openshell
+          <pre><code># Verify version and active gateway
+openshell --version
 openshell status
-openshell gateway info</code></pre>
+openshell gateway info
+
+# Re-register local mTLS gateway if disconnected
+openshell gateway add https://localhost:17670 --local --name openshell 2&gt;&amp;1 || true
+openshell gateway select openshell</code></pre>
         </div>
       </div>
 
       <div class="panel">
         <div class="panel-header">
-          <span class="panel-title">2. Podman Machine & Socket Forwarding</span>
+          <span class="panel-title">2. Podman Machine &amp; Socket Forwarding</span>
           <span class="panel-tag">podman</span>
         </div>
         <p>Ensure the rootless VM is active and the Docker client socket symlink is in place:</p>
