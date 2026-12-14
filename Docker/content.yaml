@@ -1,4 +1,4 @@
-name: media
+name: content-bay
 services:
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:latest
@@ -11,7 +11,7 @@ services:
       - WEBUI_PORT=9999
       - TORRENTING_PORT=9998
     volumes:
-      - ./Media-Tool/qbit:/config
+      - /Users/pedroamaral/models/docker/Content/qbit:/config
       - /Volumes/X-Drive/download:/downloads
     ports:
       - 9999:9999
@@ -25,25 +25,11 @@ services:
     ports:
       - 127.0.0.1:9997:80
     volumes:
-      - ./Media-Tool/mp3chapters/mp3chapters.github.io-master:/usr/share/nginx/html:ro
-      - ./Media-Tool/mp3chapters/nginx.conf/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - /Users/pedroamaral/models/docker/Content/mp3chapters/mp3chapters.github.io-master:/usr/share/nginx/html:ro
+      - /Users/pedroamaral/models/docker/Content/mp3chapters/nginx.conf/default.conf:/etc/nginx/conf.d/default.conf:ro
     read_only: true
     tmpfs:
       - /var/cache/nginx
       - /var/run
       - /tmp
 
-  libreoffice:
-    image: lscr.io/linuxserver/libreoffice:latest
-    container_name: libreoffice
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=Etc/UTC
-    volumes:
-      - ./Media-Tool/libreoffice:/config
-    ports:
-      - 3000:3000
-      - 3001:3001
-    shm_size: "1gb"
-    restart: unless-stopped

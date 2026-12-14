@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@google/clasp": "^3.4.1",
+    "@neuledge/context": "^2.0.4",
+    "@opencode/cli": "^2.5.1",
+    "agent-desktop": "^1.4.1",
+    "promptfoo": "^0.127.0",
+    "repomix": "^1.19.0",
+    "safari-mcp": "^2.24.4",
+    "wrangler": "^4.173.1"
+  },
+  "trustedDependencies": [
+    "@google/genai",
+    "@opencode/cli",
+    "agent-desktop",
+    "safari-mcp"
+  ]
+}

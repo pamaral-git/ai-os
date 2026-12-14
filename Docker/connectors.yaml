@@ -7,7 +7,7 @@ services:
     ports:
       - "127.0.0.1:8888:8080"
     volumes:
-      - ./connectors/searxng:/etc/searxng
+      - /Users/pedroamaral/models/docker/connectors/searxng:/etc/searxng
     environment:
       - BIND_ADDRESS=0.0.0.0:8080
       - BASE_URL=http://localhost:8888/
@@ -21,7 +21,7 @@ services:
   searxng-mcp:
     container_name: searxng-mcp
     build:
-      context: ./connectors/searxng/searxng-mcp
+      context: /Users/pedroamaral/models/docker/connectors/searxng/searxng-mcp
     restart: always
     depends_on:
       searxng-engine:
@@ -52,4 +52,4 @@ services:
       - NODE_ENV=production
       - SEARXNG_API_URL=http://127.0.0.1:8888
     volumes:
-      - ./connectors/vane:/home/vane/data
+      - /Users/pedroamaral/models/docker/connectors/vane:/home/vane/data

@@ -29,6 +29,7 @@ github-cli = "latest"
 agent-browser = "latest"
 gallery-dl = "latest"
 "pipx:rapid-mlx" = "latest"
+"github:dandavison/delta" = "latest"
 
 [settings]
 auto_update = true

@@ -1,0 +1,7 @@
+[v1]
+"cargo-update 22.1.7 (registry+https://github.com/rust-lang/crates.io-index)" = [
+    "cargo-install-update",
+    "cargo-install-update-config",
+]
+"firecrawl-local 0.1.1 (registry+https://github.com/rust-lang/crates.io-index)" = ["firecrawl-local"]
+"vtracer 0.6.5 (registry+https://github.com/rust-lang/crates.io-index)" = ["vtracer"]
