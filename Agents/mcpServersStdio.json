@@ -1,0 +1,28 @@
+{"mcpServers": {
+  "DuckDuckGo": {
+      "command": "/Users/pedroamaral/.venv/bin/ddgs",
+      "args": ["mcp"]
+    },
+	"Browser": {
+			"command": "node",
+			"args": ["/Users/pedroamaral/.agents/browser-mcp/node_modules/@browsermcp/mcp/dist/index.js"]
+		},
+	"Firecrawl": {
+			"type": "stdio",
+			"command": "/Users/pedroamaral/.cargo/bin/firecrawl-local",
+			"args": ["mcp"]
+		},
+	"Safari": {
+      "command": "/Users/pedroamaral/.bun/bin/safari-mcp"
+    },
+  "Youtube": {
+      "command": "/Users/pedroamaral/.venv/bin/python",
+      "args": ["/Users/pedroamaral/.agents/custom-mcp/youtube.py"],
+        "enabled": true
+      },
+  "Repomix": {
+      "command": "/Users/pedroamaral/.bun/bin/repomix",
+      "args": ["--mcp"]
+    }
+	}
+}

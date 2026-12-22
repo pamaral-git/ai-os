@@ -1,5 +1,4 @@
 # yaml-language-server: $schema=https://github.com/mostlygeek/llama-swap/raw/refs/heads/main/docs/config-schema.json
-
 healthCheckTimeout: 120
 globalTTL: 1200
 logLevel: info
@@ -13,15 +12,19 @@ store:
   persistCaptures: true
 
 macros:
+# - CORE REFERENTIALS
+  "apple": "/usr/bin/fm serve"
   "root": "/Users/pedroamaral/models"
   "conf": "/Users/pedroamaral/Documents/AI-Brain"
   "mlx": "rapid-mlx serve ${root}/mlx"
   "mflux": "/Users/pedroamaral/.local/share/uv/tools/mflux/bin/python ${root}/mlx/mflux-server.py"
   "bin": "llama-server --ui-config-file ${conf}/llama-conf.json --cors-origins ${env.LLAMA_CORS_ORIGINS}"
+# - MODEL CAPABILITIES
   "mmproj": "--image-min-tokens 1024 --mmproj ${root}"
-  "tool": "--tools all --allow-unauthenticated-tools --agent --ui-mcp-proxy --ui-mcp-proxy-allow-private-urls"
-  "stdio": "--mcp-servers-config ${conf}/mcp-stdio.json" # - Default No stdio for loading speed optimisation
+  "tool": "--tools all --allow-unauthenticated-tools --agent --ui-mcp-proxy --ui-mcp-proxy-allow-private-urls --mcp-servers-config /Users/pedroamaral/Documents/AI-Llama/mcpServersStdio.json"
+  "stdio": "--mcp-servers-config ${conf}/mcp-stdio.json" # - Default Off stdio for loading speed (contains every mcp)
   "reason": "--flash-attn on --reasoning-preserve"
+# - MODELS SPECIFIC PARAMETERS
   "set": "--jinja -ngl 99 -t 4 -tb 4 -b 2048 --ctx-checkpoints 4"
   "1-ram": "-ub 1024 --cache-ram 512"
   "2-ram": "-ub 128 --cache-ram 256"
@@ -34,18 +37,30 @@ macros:
   "mlx-cache-q8": "--kv-bits 8 --kv-group-size 64 --prompt-cache-size 4"
 
 models:
-# - ALT ENDPOINTS
-  (fm)apple:
-    name: "Apple Intelligence"
-    description: "Apple Foundation Model"
-    aliases: ["AFM"]
-    useModelName: "pcc"
-    cmd: /usr/bin/fm serve --host 127.0.0.1 --port ${PORT}
-    proxy: http://127.0.0.1:${PORT}
+# - APPLE INTELLIGENCE ENDPOINTS
+  (fm)apple-system:
+    name: "Apple Local"
+    description: "System Apple Foundation Model"
+    aliases: ["sys"]
+    useModelName: "system"
+    cmd: ${apple} --host 127.0.0.1 --port ${PORT}
+    proxy: http://127.0.0.1:${PORT}/system
     checkEndpoint: /health
     ttl: 0
     unloadTimeout: 35
 
+  (fm)apple-pcc:
+    name: "Apple Private Cloud Compute"
+    description: "Private Cloud Apple Foundation Model"
+    aliases: ["pcc"]
+    useModelName: "pcc"
+    cmd: ${apple} --host 127.0.0.1 --port ${PORT}
+    proxy: http://127.0.0.1:${PORT}/pcc
+    checkEndpoint: /health
+    ttl: 0
+    unloadTimeout: 35
+
+# - GENERATIVE MEDIA AI ENDOPOINTS
   (gen)comfyUI:
     name: "ComfyUI"
     aliases: ["ideogram-4.6", "ltx-2.5", "comfy"]
@@ -81,7 +96,7 @@ models:
 
   (gen)qwen:
     name: "Qwen Image 2.1 Turbo"
-    aliases: ["Qwen-Image"] 
+    aliases: ["Qwen-Image"]
     description: "7B Dense Text to Image Model" # - MLX-MFLUX-RAPID MLX INFERENCE
     proxy: http://127.0.0.1:${PORT}
     checkEndpoint: /health
@@ -99,7 +114,7 @@ models:
     ttl: 600
     unloadTimeout: 30
 
-  (gen)lfm:
+  (gen)lfm-audio:
     name: "LFM3 Audio 2B"
     aliases: ["LFM3-Audio"]
     description: "2B Speech-to-Speech, ASR & TTS"
@@ -112,10 +127,57 @@ models:
       ${bin} --host 127.0.0.1 --port ${PORT}
       -m ${root}/lfm-3-audio-2b.gguf -c 32768 ${2-slot}
       --mmproj ${root}/.mmproj-lfm-3-audio-2b.gguf
-      --tts-voice female --tts-lang en ${set} ${cache-q8} 
+      --tts-voice female --tts-lang en ${set} ${cache-q8}
     ttl: 900
     unloadTimeout: 35
 
+# - DENSE MODELS SECTION
+  meta:
+    name: "Meta Muse 1.5"
+    aliases: ["Muse-Glimmer"]
+    description: "Muse Glimmer 1.5 30B"
+    capabilities:
+      in: [text, image, video]
+      out: [text]
+      tools: true
+      context: 65536
+    filters:
+      setParams:
+        temperature: 1.0
+        top_p: 0.95
+        top_k: 64
+        reasoning_budget: 9000
+        reasoning_effort: "high"
+    cmd: |
+      ${bin} --host 127.0.0.1 --port ${PORT} ${set}
+      -m ${root}/muse-glimmer-1.5-30B-GSQ-RCO-IQ3_S.gguf ${tool}
+      ${mmproj}/.mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf --no-mmproj-offload -ub 256
+      --model-draft ${root}/.dflash-muse-glimmer-1.5-GSQ-RCO.gguf
+      --spec-type draft-dflash2 --spec-draft-n-max 6
+      -c 65536 -ctk q8_0 -ctv q8_0 ${1-slot} ${reason}
+    unloadTimeout: 70
+
+  smolswarm:
+    name: "Smol Swarm"
+    aliases: ["qwen-swarm-9b-"]
+    description: "Smol Swarm (Qwen 3.5 9B)"
+    capabilities:
+      in: [text, image]
+      out: [text]
+      tools: true
+      context: 75000
+    filters:
+      setParams:
+        temperature: 1.0
+        top_p: 0.95
+        top_k: 64
+        reasoning_budget: 15000
+    cmd: |
+      ${bin} --host 127.0.0.1 --port ${PORT} ${set}
+      -m ${root}/smolswarm-9b-Q8.gguf ${tool}
+      ${mmproj}/.mmproj-smolswarm-9b-Q8.gguf -ub 256 
+      -c 75000 ${cache-q8} ${1-slot} ${reason}
+    unloadTimeout: 70
 
 # - MIXTURE OF EXPERT MODELS SECTION
   inkling:
@@ -164,10 +226,10 @@ models:
       -c 65000 ${cache-q8} ${1-slot} ${reason} ${1-ram}
     unloadTimeout: 70
 
-  qwen4:
+  qwen:
     name: "Qwen 4 MoE A3B"
     aliases: ["Qwen-4-A3B"]
-    description: "35B MoE A3B 65K"
+    description: "35B MoE A3B"
     capabilities:
       in: [text, image, audio, video]
       out: [text]
@@ -175,16 +237,13 @@ models:
       context: 65536
     filters:
       setParams:
-        temperature: 1.0
+        temperature: 0.6
         top_p: 0.95
         top_k: 20
-        min_p: 0.0
+        min_p: 0.05
         repeat_penalty: 1.0
-        presence_penalty: 0.15
-        dry_multiplier: 0.8
-        dry_base: 1.75
-        dry_allowed_length: 2
-        dry_penalty_last_n: 1024
+        presence_penalty: 0.0
+        dry_multiplier: 0.0
         reasoning_budget: 11000
         reasoning_effort: "high"
     cmd: |
@@ -198,7 +257,7 @@ models:
       -b 2048 -ub 256 --ctx-checkpoints 4 --cache-ram 0
     unloadTimeout: 70
 
-  gemma4:
+  gemma:
     name: "Gemma 4 A4B"
     aliases: ["Gemma-4-A4B"]
     description: "25B MoE A4B Gemma 4 Multimodal"
@@ -219,7 +278,7 @@ models:
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} -ub 512 --cache-ram 256
       -m ${root}/gemma-4-26B-A4B-it-heretic.Q4_K_S.gguf
-      ${mmproj}/.mmproj-gemma-4.gguf ${tool}
+      ${mmproj}/.mmproj-gemma-4.gguf ${tool} ${try}
       ${set} -c 49152 ${cache-q4} ${1-slot}
     unloadTimeout: 70
 
@@ -243,7 +302,7 @@ models:
         reasoning_budget: 15000
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${set}
-      -m ${root}/minicpm5-15b-a2.5b-q4.gguf ${tool}
+      -m ${root}/minicpm5-15b-a2.5b-q4.gguf ${tool} ${try}
       -c 65536 ${cache-q5} ${1-slot} ${reason} -ub 512
       --cache-ram 256 --min-p 0.0 --repeat-penalty 1.5
     unloadTimeout: 70
@@ -265,7 +324,7 @@ models:
         reasoning_budget: 20000
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/ling-3-tiny-heretic.gguf ${tool}
+      -m ${root}/ling-3-tiny-heretic.gguf ${tool} ${try}
       ${set} ${cache-q5} -c 70500 ${2-slot} ${1-ram}
     ttl: 1000
     unloadTimeout: 35
@@ -351,7 +410,7 @@ models:
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
       -m ${root}/gemma-4-E4B-it-heretic.gguf ${tool}
-      ${mmproj}/.mmproj-gemma-4-e4b.gguf ${1-ram}
+      ${mmproj}/.mmproj-gemma-4-e4b.gguf ${1-ram} ${try}
       ${set} -c 85800 ${cache-q8} ${1-slot}
     unloadTimeout: 70
 
@@ -374,7 +433,7 @@ models:
         enable_thinking: True
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/minicpm-vl-4.7-1b-heretic.gguf ${tool}
+      -m ${root}/minicpm-vl-4.7-1b-heretic.gguf ${tool} ${try}
       ${mmproj}/.mmproj-minicpm-4.7-1b.gguf ${set} ${cache-q8}
       ${2-slot} -c 95500 --min-p 0.0 --repeat-penalty 1.15
     ttl: 900
@@ -382,28 +441,40 @@ models:
 
 matrix:
   vars:
+# - MAIN MODELS
     lng: ling
     flt: flint
     ink: inkling
-    qwn: qwen4
-    gem: gemma4
+    qwn: qwen
+    gem: gemma
+    gli: meta
     cpm: minicpm
     g4e: gemmaE
     c1b: minicpmV
-    afm: (fm)apple
-    lfm: (gen)lfm
+# - AID LOCAL MODELS
+    lfm: (gen)lfm-audio
+    swr: smolswarm
     img: (gen)qwen
     cmf: (gen)comfyUI
     asr: (gen)audio
+# - SUPPORT LOCAL MODELS
     emb: (emb)gemma
     sur: (ocr)surya
     cpr: (ocr)cpm
+# - APPLE INTENLIGENCE
+    pcc: (fm)apple-pcc
+    sys: (fm)apple-system
 
   sets:
-    max: "afm & qwn"
-    alt: "afm & (asr | lfm)"
+# - SET GROUPING
+    afm: "pcc & sys"
+    alt: "+afm & (asr | lfm)"
     aid: "emb & (sur | cpr) & +alt"
+# - SET MODELS WORKFLOW
+    max: "+afm & (qwn | gli)"
     gen: "+alt & (img | cmf)"
     exp: "+alt & (ink | flt | gem | img)"
     xmx: "+aid & (c1b | g4e)"
     xsm: "+alt & (lng | cpm)"
+# - SET MODEL SWARM
+    bee: "+afm & swr"
