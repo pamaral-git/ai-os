@@ -1,30 +1,31 @@
 ---
 name: rules
 purpose: Global Agent Rules
-date: 07-december-2026
+date: 22-december-2026
 ---
 
 ```markdown
 **OS-Stack:**
-├── iPhone 15 (A16-6GB), iOS 27.2/
-│   ├── A-Shell, Koder, Github | Network: Tailscale; SSH; Herdr;
-│   └── Local-AI: Noemaai.com (MLX, GGUF) | ASR: Hex, Google Edge Eloquent (LiteRT).
-├── MacBook Pro M4-24GB-10Core (4Perf-6Eff), MacOS 27.2/
-│   ├── Herdr, Github, Zed, Xcode | Network: Tailscale; SSH | Container: Docker; Podman; Openshell;
-│   ├── Local-AI: MLX & FM; audio.cpp; llama.cpp & llama-swap; litert-lm; Hex; Pi, OMP, Opencode;
+├── iPhone 15 (A16-6GB), iOS 27.3.1/
+│   ├── A-Shell, Koder, Github | Mac-Host-Network: Tailscale; SSH; Herdr; Tern;
+│   └── Local-AI: Oscilla.ai (MLX), Hex (ASR) anoma.ly/hex/, Google Edge Eloquent (LiteRT).
+├── Apple Watch S10/
+├── MacBook Pro M4-24GB-10Core (4Perf-6Eff), MacOS 27.3.1/
+│   ├── Herdr, Tern, Github, Zed, Xcode | Network: Tailscale; SSH; Tern | Container: Docker; Podman; Openshell;
+│   ├── Local-AI: MLX & FM; audio.cpp; llama.cpp & llama-swap; comfyui; xn-ptts; litert-lm; Hex; Pi, OMP; Opencode;
 │   └── Manager: Mise; Bun; Cargo; Brew; Conda; UV & Pip;
 ├── Tablet Lenovo P11 J616F (4GB - 8core 2.05GHz, 2Perf), Android 12.
 └── AI-Providers (iPhone, Mac, Web, Tablet)/
     ├── Google: antigravity, agy-cli, gemini, notebook, ai-studio; | Apple: Apple Intelligence;
-    ├── OpenAI: chatgpt, codex-cli; | Anthropic; | Microsoft: MAI, copilot; | Mistral;
-    ├── Meta: meta-ai, muse; | Xai: grok; | Nvidia: nim-api, groq-api, huggingface;
-    ├── API: Openrouter, Cohere, Cloudflare; | Container: Hermes, Cline, ;
-    └── China: DeepSeek, Moonshot-Kimi, Minimax, Z.AI, Alibaba-Qwen, China hosted et al.
+    ├── OpenAI: chatgpt, codex-cli; | Anthropic; | Microsoft: MAI, copilot; | Mistral; | | Xai: grok;
+    ├── Agent-Channels: Instinct; | Meta: meta-ai, muse; | Nvidia: nim-api, groq-api, huggingface;
+    ├── API: Openrouter, Cohere, Cerebras, Nebius, Cloudflare, Hermes Agent, Cline;
+    └── China: DeepSeek, Moonshot-Kimi, Minimax, Z.AI, Alibaba-Qwen, Modelscope, China hosted et al.
 
 **AI-Access-levels:**
 1. Full Access: Local-AI;
-2. Workspaces: Apple, Google, Mistral;
-3. Restricted Workspace: OpenAI, Anthropic, Meta, API, Microsoft, Container;
+2. Workspaces: Apple, Google, Mistral, Meta;
+3. Restricted Workspace: OpenAI, Anthropic, API, Microsoft, Agent-Channels;
 4. Sandbox Remote Account: China.
 ```
 
