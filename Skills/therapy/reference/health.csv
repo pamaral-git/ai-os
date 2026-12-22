@@ -1,0 +1,3 @@
+Date,Depression-Score PHQ-9,Depression-Risk PHQ-9,Anxiety-Score GAD-7,Anxiety-Risk GAD-7
+{NEW},{PHQ-9-SCORE},{PHQ-9-VALUE},{GAD-7-SCORE},{GAD-7-VALUE}
+{OLD},{PHQ-9-SCORE},{PHQ-9-VALUE},{GAD-7-SCORE},{GAD-7-VALUE}
