@@ -734,6 +734,118 @@
     </div>
   </section>
 
+  <!-- SECTION 1.5: PHONON SMALL MODELS — CLI GUIDE -->
+  <section class="section" id="phonon-small">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Phonon small models — terminal guide</h2>
+        <p class="section-desc">The three small Gradium Phonon checkpoints (13.3M, 6.8M, 4.5M) run fully offline through the <code>phonon-small</code> wrapper around Gradium's <code>ptts</code> runtime (mise: <code>github:gradium-ai/xn-ptts</code>). audio.cpp v0.9.8 cannot load their architecture, so they stay CLI-only; the webui on <code>127.0.0.1:8808</code> keeps serving the 40m-class models. Output: mono WAV, 24 kHz. Checkpoint license: CC BY-NC 4.0.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Alias</th>
+            <th>Checkpoint dir (in /Users/pedroamaral/models/audio-cpp/)</th>
+            <th>Params</th>
+            <th>Voices</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>13.3m</code></td><td><code>gradium-phonon-13.3m-en/</code></td><td>13.3M</td><td>bundled default-voice.safetensors + any voice file / clone</td></tr>
+          <tr><td><code>6.8m</code></td><td><code>gradium-phonon-6.8m-en/</code></td><td>6.8M</td><td>bundled default-voice.safetensors + any voice file / clone</td></tr>
+          <tr><td><code>4.5m</code></td><td><code>gradium-phonon-4.5m-en-9voices/</code></td><td>4.5M</td><td>9 built-in voices (no voice files)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="code-wrap" style="margin-top:20px;">
+      <div class="code-bar">
+        <span class="code-file">Basic usage — phonon-small &lt;alias&gt; [options] "text" -o out.wav</span>
+        <button class="btn" type="button" data-copy="ps-basic">Copy</button>
+      </div>
+      <pre><code id="ps-basic"># simplest: default voice of each model
+phonon-small 13.3m "Hello from Phonon." -o hello.wav
+phonon-small 6.8m  "Hello from Phonon." -o hello.wav
+phonon-small 4.5m  "Hello from Phonon." -o hello.wav   # speaks Tilly (the default)
+
+# equivalent raw command, without the wrapper
+ptts --model /Users/pedroamaral/models/audio-cpp/gradium-phonon-13.3m-en \
+     --lang en --quant q8 "Hello from Phonon." -o hello.wav</code></pre>
+    </div>
+
+    <div class="code-wrap" style="margin-top:20px;">
+      <div class="code-bar">
+        <span class="code-file">4.5m — pick one of the 9 built-in voices by name or id</span>
+        <button class="btn" type="button" data-copy="ps-voices">Copy</button>
+      </div>
+      <pre><code id="ps-voices">phonon-small 4.5m --voice Harper "Text." -o harper.wav
+phonon-small 4.5m --voice Freya  "Text." -o freya.wav
+
+# same voice via the raw conditioner (works on any ptts invocation)
+phonon-small 4.5m --condition voice_name=4SZHfMpw-p46Ywgs.ba7a5a45@300 "Text." -o out.wav</code></pre>
+    </div>
+
+    <div class="table-wrap" style="margin-top:20px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Gender</th>
+            <th>voice_name id (for --condition)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Tilly (default)</td><td>female</td><td><code>4rdlkbxRv4m3UQTW.ba7a5a45@300</code></td></tr>
+          <tr><td>Reuben</td><td>male</td><td><code>CF0NgaMwHMMrHZn0.ba7a5a45@300</code></td></tr>
+          <tr><td>Sterling</td><td>male</td><td><code>6MFfc37kq0sBjBjy.ba7a5a45@300</code></td></tr>
+          <tr><td>Russell</td><td>male</td><td><code>_6Aslh2DxfmnRLmP.ba7a5a45@300</code></td></tr>
+          <tr><td>Toby</td><td>male</td><td><code>dME3IWyZBvmh1n1q.ba7a5a45@300</code></td></tr>
+          <tr><td>Harper</td><td>female</td><td><code>4SZHfMpw-p46Ywgs.ba7a5a45@300</code></td></tr>
+          <tr><td>Marlowe</td><td>female</td><td><code>Bla6SbVMczYnOhfK.ba7a5a45@300</code></td></tr>
+          <tr><td>Brooklyn</td><td>female</td><td><code>D6COLz20Hw7uh3UK.ba7a5a45@300</code></td></tr>
+          <tr><td>Freya</td><td>female</td><td><code>GgfEkEJtxZR7gnpy.ba7a5a45@300</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="code-wrap" style="margin-top:20px;">
+      <div class="code-bar">
+        <span class="code-file">13.3m / 6.8m — voice files, cloning, and generation options</span>
+        <button class="btn" type="button" data-copy="ps-options">Copy</button>
+      </div>
+      <pre><code id="ps-options"># one of your existing 40m voice embeddings
+phonon-small 13.3m --voice "/Users/pedroamaral/models/audio-cpp/gradium-phonon-40m_en/(Voice)-F-UK-Maeve.safetensors" "Text." -o out.wav
+
+# clone from a ~10 s recording (ptts accepts an audio file directly)
+phonon-small 6.8m --voice /path/to/recording.wav "Text." -o clone.wav
+
+# generation options (passed straight through to ptts)
+phonon-small 13.3m --temperature 0.7 "Text." -o out.wav     # default 0.3
+phonon-small 13.3m --seed 42 "Text." -o out.wav            # reproducible noise seed
+phonon-small 13.3m --device cpu "Text." -o out.wav         # auto|cpu|metal
+phonon-small 13.3m --quant q8 "Text." -o out.wav           # weight format (wrapper default)
+phonon-small 13.3m --rewrites none "Call 555-1234." -o out.wav   # text normalization rules</code></pre>
+    </div>
+
+    <div class="grid-3" style="margin-top:20px;">
+      <article class="card">
+        <h3 class="card-title">Fully offline</h3>
+        <p>No Hugging Face calls, no API keys. If <code>ptts</code> is not on PATH, the wrapper falls back to the mise shim; override with <code>PTTS_BIN=/path/to/ptts</code>.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">On your PATH</h3>
+        <p><code>phonon-small</code> lives at <code>/Users/pedroamaral/models/audio-cpp/phonon-small</code>, symlinked into <code>~/.local/bin</code>. Full guide: <code>phonon-small.md</code> beside it.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Online-only extra</h3>
+        <p><code>ptts --list-voices</code> lists the online voice catalog — it needs network; skip it offline. Everything in this section works without it.</p>
+      </article>
+    </div>
+  </section>
+
   <!-- SECTION 2: STUDIO EXPANSION -->
   <section class="section" id="models">
     <div class="section-head">
@@ -906,6 +1018,7 @@
   <ul class="nav-list">
     <li><a href="#top" data-jump>Cover <span>Studio desk</span></a></li>
     <li><a href="#cockpit" data-jump>Navigating your cockpit <span>llama-swap fix and chunking</span></a></li>
+    <li><a href="#phonon-small" data-jump>Phonon small CLI <span>Offline terminal TTS guide</span></a></li>
     <li><a href="#models" data-jump>What to add next <span>Audio and video roster</span></a></li>
     <li><a href="#video-stack" data-jump>Zero-bloat media playground <span>Qwen 2.1 + MLX video</span></a></li>
     <li><a href="#automation" data-jump>Daytime poem automation <span>Python + launchd</span></a></li>
