@@ -1,30 +1,16 @@
-# [AI Orchestration System](https://pamaral-git.github.io/ai-os/Docs/index.html)
+# AI Orchestration System
 
-Selfhosted AI Operating/Orchestration System that underlies all of my work.
+Selfhosted AI Orchestration System built on top of Apple Silicon:
 
-**💾 AI-STACK:**
-> **Doubtful where to start → [Get Overview](https://pamaral-git.github.io/ai-os/Docs/index.html)**
+| Hardware | Container/Sandbox | Inference | Harness/Workspace | 
+| -- | -- | -- |-- |
+| MacBook Pro M4 24GB-RAM | Docker; Podman; Openshell | llama; MLX; ComfyUI | Pi; OMP; Opencode |
+| iPhone 15 A16 6GB-RAM | A-Shell | llama; MLX; LiteRT | Oscilla; Tern; Herdr |
 
-|  | Specs |
-| :-- | :-- |
-| Hardware | MacBook Pro M4 24GB-RAM |
-| Software | MacOS/iOS, Docker, Podman |
-| Inference | llama.cpp, MLX, LiteRT, ONNX |
-| Harness | Oh My Pi, OpenCode, DSH-in-Openshell |
+AI-OS is updated and evolving daily (with more than 30 version releases). This is a brief index: 
 
-
-**🔍 AI-OS PREVIEW:**
-> **AI-OS Builds → [Fusion](https://pamaral-git.github.io/fusion/) ◦ [Heretically (fork)](https://github.com/pamaral-git/heretically)**
-
-|  | Purpose |
-| :--- | :--- |
-| `Docs` | Interactive Web Pages |
-| `Agents` | Global AI Customisations |
-| `Config` | System Configurations |
-| `Docker` | Container Services |
-| `Loops` | Loops for AI Agents |
-| `Models` | Local AI Models |
-| `Prompts` | Prompts for Basic AI |
-| `Scripts` | Execution Command Scripts |
-| `Shortcuts` | Apple Shortcuts Binaries |
-| `Skills` | Skills for AI Customisation |
+- `ai-os/docs`: Multiple [Guide Pages](https://pamaral-git.github.io/ai-os/Docs/index.html).
+- `ai-os/models`: Local AI System Configurations.
+- `ai-os/agents`: Agents, with Customization on `./Skills`, `./Prompts`, `./Loops`.
+- `ai-os/sandbox`: Sandboxed shell enviroment, with containers on `ai-os/Docker`.
+- `ai-os/config`: Settings, with Scripts and Binaries on `ai-os/Scripts`.
