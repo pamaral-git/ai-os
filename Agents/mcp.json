@@ -1,5 +1,5 @@
 {"section1": "remote-keyless",
-  "mcpServers": {
+  "mcpservers": {
     "DeepWiki": {
       "type": "http",
       "url": "https://mcp.deepwiki.com/mcp"
@@ -132,20 +132,17 @@
       "url": "https://mcp.tavily.com/mcp"
     },
 
-"section3": "local-http",
+"section3": "local",
   "mcpServers": {  
-    "SearXNG": {
-      "type": "http",
-      "url": "http://127.0.0.1:8765/mcp",
-      "useProxy": false,
-  		"headers": {
-  			"Content-Type": "application/json",
-  			"Accept": "application/json, text/event-stream"
-  			}
-    },
-
-"section4": "stdio-local",
-    "mcpServers": {
+    "SearchXNG": {
+        "type": "http",
+        "url": "http://127.0.0.1:8765/mcp",
+        "useProxy": false,
+    		"headers": {
+    			"Content-Type": "application/json",
+    			"Accept": "application/json, text/event-stream"
+    			}
+      },
       "REA": {
         "type": "stdio",
         "command": "node",
@@ -170,51 +167,31 @@
         "command": "node",
         "args": ["/Users/local-path/browser-mcp/node_modules/@browsermcp/mcp/dist/index.js"]
       },
-      "Firecrawl-local": {
+      "DuckDuckGo": {
+        "command": "/Users/pedroamaral/.venv/bin/ddgs",
+        "args": ["mcp"]
+      },
+      "Safari": {
+        "type": "stdio",
+        "command": "/Users/pedroamaral/.bun/bin/safari-mcp",
+        "enabled": false
+      },
+      "Youtube": {
+        "command": "/Users/pedroamaral/.venv/bin/python",
+        "args": [
+          "/Users/pedroamaral/.agents/custom-mcp/youtube.py"
+        ],
+        "enabled": true
+      },
+      "Firecrawl": {
         "type": "stdio",
         "command": "~/.cargo/bin/firecrawl-local",
         "args": ["mcp"]
       }
     },
 
-"section5": "stdio-docker",
-  "mcpServers": {  
-      "Checklist": {
-          "type": "stdio",
-          "command": "docker",
-           	"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
-           		"--label",	"com.docker.compose.project=mcp",	"--label",
-              "com.docker.compose.service=checklist", "mayurkakade/mcp-server:latest", "--mode=backend"]
-      },
-      "Github": {
-        "type": "stdio",
-        "command": "docker",
-        "args": [
-          "run",
-          "-i",
-          "--rm",
-          "--init",
-          "--stop-timeout",
-          "2",
-          "--label",
-          "com.docker.compose.project=mcp",
-          "--label",
-          "com.docker.compose.service=github",
-          "-e",
-          "GITHUB_PERSONAL_ACCESS_TOKEN",
-          "ghcr.io/github/github-mcp-server"
-        ],
-        "env": {
-          "GITHUB_PERSONAL_ACCESS_TOKEN": "..."
-        }
-      },
-
-      "DuckDuckGo": {
-    		"command": "docker",
-    		"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
-    				"--label",	"com.docker.compose.project=mcp",	"--label",
-          	"com.docker.compose.service=duckduckgo",	"mcp/duckduckgo"]
-    		},
+"section4": "docker",
+  "mcpserver": {  
       "Thinking": {
   			"command": "docker",
   			"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
@@ -230,46 +207,6 @@
           "--label", "com.dockerCompose.service=memory",
           "-v", "/Users/local-path/workspace:/local-directory",
           "mcp/memory"]
-      },
-      "Time": {
-        "type": "stdio",
-        "command": "docker",
-        "args": [
-          "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-          "--label", "com.docker.compose.project=mcp-servers",
-          "--label", "com.dockerCompose.service=time", "mcp/time"]
-      },
-      "Web": {
-    		"command": "docker",
-  			"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
-  				"--label",	"com.docker.compose.project=mcp",	"--label",    				
-          "com.docker.compose.service=fetch", "mcp/fetch"]
-      },
-      "Youtube": {
-      	"command": "docker",
-      	"args": ["run", "-i", "--rm",	"--init", "--stop-timeout", "2",
-      		"--label",	"com.docker.compose.project=mcp",	"--label",        		
-          "com.docker.compose.service=youtube", "mcp/youtube-transcript"]
-        },
-        "Markdown": {
-          "type": "stdio",
-          "command": "docker",
-          "args": [
-            "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-            "--label", "com.docker.compose.project=mcp",
-            "--label", "com.dockerCompose.service=markdown",
-            "-v", "/Users/local-path/workspace:/local-directory",
-            "mcp/markitdown"]
-        },
-        "Files": {
-          "type": "stdio",
-          "command": "docker",
-          "args": [
-            "run", "-i", "--rm", "--init", "--stop-timeout", "2",
-            "--label", "com.docker.compose.project=mcp-servers",
-            "--label", "com.dockerCompose.service=filesystem",
-            "-v", "/Users/local-path/workspace:/local-directory",
-            "mcp/filesystem", "/local-directory"]
-        }
       }
+    }
   }

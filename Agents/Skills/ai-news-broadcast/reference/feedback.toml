@@ -1,0 +1,28 @@
+schema_version = 1
+
+[reports]
+mode = "public_examples"
+purpose = "Worked routing examples, based on public events. Not a record of messages sent."
+production_note = "Keep the real pending queue, delivery checkpoints, and reactions outside this package."
+
+[[reports.entries]]
+event_key = "tencent/hy4.1-flash:weights"
+route = "audio_brief"
+status = "example"
+headline = "Tencent posts Hy4.1 Flash weights"
+gist = "Mention the Engram embedding tables and distinguish the roughly 12B active parameters from the 220B total. Open weights and an INT4 release do not turn it into a 12B download or make laptop support automatic."
+source = "https://huggingface.co/tencent/Hy4.1-flash"
+
+[feedback]
+default_delivery = "audio"
+urgent_text = "Reserve for verified, high-interest developments that should not wait for audio."
+bundling = "A useful short bundle can mix features, Reddit posts, model hub trends, research, and policy. Don't hold worthy news to fill a quota, and don't send one audio note for a lone minor headline."
+text_sources = "Put sources after a divider in the associated text update; no detached link dump."
+catch_up = "One coherent, link-free read-aloud unit."
+model_coverage = "Always classify lineage and architecture; distinguish open weights from endpoint access; report fit only with documented assumptions."
+
+[feedback.reactions]
+"🎙️" = "Relevant but should be audio, not a separate text."
+"❌" = "Irrelevant. Skip this sort of item, including generic changelog links."
+"👍" = "Good. Reinforce what worked on this item without widening urgent text by default."
+"🗣️" = "Minor news. Mention it briefly inside an audio bundle."

@@ -1,0 +1,25 @@
+name,domain,url,category,role,editorial_use
+LocalLLaMA Hot,reddit.com,https://www.reddit.com/r/LocalLLaMA/hot/,local_ai,discovery,Spot current discussion and practical inference reports; verify claims with primary sources
+LocalLLaMA Top Day,reddit.com,https://www.reddit.com/r/LocalLLaMA/top/?t=day,local_ai,discovery,Find noteworthy posts without mistaking ranking for freshness
+LocalLLaMA New Model,reddit.com,https://www.reddit.com/r/LocalLLaMA/?f=flair_name%3A%22New%20Model%22,models,discovery,Check model release leads against the model card and files
+Hugging Face Models,huggingface.co,https://huggingface.co/models?sort=trending,models,discovery,Look for new checkpoints and quantizations; inspect the exact repo and license
+ModelScope Models,modelscope.ai,https://www.modelscope.ai/models,models,discovery,Use Top Searches as a discovery signal; it does not establish a 24-hour trending rank. Verify the exact repo and access.
+GitHub Trending,github.com,https://github.com/trending,open_source,discovery,Use release tags and timestamps to separate old projects from new changes
+MLX,github.com,https://github.com/ml-explore/mlx/releases,apple_silicon,primary,Verify Apple Silicon runtime changes by release
+llama.cpp,github.com,https://github.com/ggml-org/llama.cpp/releases,local_inference,primary,Verify support and release availability rather than inferring it from file format
+Watched software,configured locally,,software,primary,Add official release pages for the listener's tools in a separate configuration
+TestingCatalog,testingcatalog.com,https://www.testingcatalog.com/,features,discovery,Distinguish testing or a limited rollout from general availability
+alphaXiv,alphaxiv.org,https://www.alphaxiv.org/,ml_research,discovery,Look for papers worth comparing against the original submission and code
+arXiv,arxiv.org,https://arxiv.org/,ml_research,primary,Verify what a preprint reports and distinguish its original submission from later versions
+Hacker News,news.ycombinator.com,https://news.ycombinator.com/,tech,discovery,Catch wider discussion and reports; follow the originating evidence
+CaktusJxck,x.com,https://x.com/caktusjxck,ai_news,discovery,Release signal only when publicly accessible
+kimmonismus,x.com,https://x.com/kimmonismus,ai_news,discovery,Release signal only when publicly accessible
+firesidealpha,x.com,https://x.com/firesidealpha,ai_news,discovery,Tech signal only when publicly accessible
+victormustar,x.com,https://x.com/victormustar,ml_research,discovery,Model or research signal only when publicly accessible
+huggingmodels,x.com,https://x.com/huggingmodels,models,discovery,Model lead only when publicly accessible
+Official lab release pages,configured locally,,frontier_ai,primary,Check the lab release and the artifact or API docs for independent access evidence
+EUR-Lex,eur-lex.europa.eu,https://eur-lex.europa.eu/,eu_policy,primary,Check formal acts and applicable dates
+Diário da República,diariodarepublica.pt,https://diariodarepublica.pt/,portugal_policy,primary,Check Portuguese official publications and dates
+Congress.gov,congress.gov,https://www.congress.gov/,us_policy,primary,Confirm federal bill status; introduction is not enactment
+Federal Register,federalregister.gov,https://www.federalregister.gov/,us_policy,primary,Check administrative rules and effective dates
+Official courts and regulators,configured locally,,tech_policy,primary,Read the operative order or notice for jurisdiction and exact scope
