@@ -1,0 +1,6 @@
+{
+  "defaultModel": "meta",
+  "allowedModels": ["inkling","flint", "meta", "gemma"],
+  "contextCap": 55536,
+  "maxOutputTokens": 35096
+}

@@ -18,19 +18,23 @@ gitleaks = "latest"
 trivy = "latest"
 herdr = "latest"
 github-cli = "latest"
+agent-browser = "latest"
+"github:dandavison/delta" = "latest"
 
+gallery-dl = "latest"
 "cargo:firecrawl-local" = "latest"
 "github:can1357/oh-my-pi" = "latest"
 "github:opengrep/opengrep" = { version = "latest", bin = "opengrep" }
-
-"llama.cpp" = { version = "latest", prerelease = true, version_prefix = "b" }
 "github:mostlygeek/llama-swap" = "latest"
+"llama.cpp" = { version = "latest", prerelease = true, version_prefix = "b" }
 "github:0xShug0/audio.cpp" = "latest"
-agent-browser = "latest"
-gallery-dl = "latest"
 "pipx:rapid-mlx" = "latest"
-"github:dandavison/delta" = "latest"
+"github:gradium-ai/xn-ptts" = "latest"
+"github:tmux/tmux" = "latest"
 
 [settings]
+lockfile = true
 auto_update = true
+experimental = true
 minimum_release_age = "0s"
+python.uv_venv_auto = "create|source"

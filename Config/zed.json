@@ -1,4 +1,14 @@
 {
+  "git": {
+    "diff_base": "head"
+  },
+  "code_lens": "on",
+  "agent_servers": {
+    "Mistral": {
+      "type": "custom",
+      "command": "/Users/pedroamaral/.local/bin/vibe-acp"
+    }
+  },
   "context_servers": {
     "Context7": {
       "enabled": true,
@@ -50,6 +60,7 @@
     "tree_view": true
   },
   "terminal": {
+    "font_family": "OpenMono Nerd",
     "minimum_contrast": 89.0,
     "shell": "system",
     "show_count_badge": true,
@@ -71,16 +82,50 @@
     "dock": "left"
   },
   "agent": {
+    "sandbox_permissions": {
+      "network_hosts": [
+        "opencode.ai"
+      ],
+      "write_paths": [
+        "/Volumes/X-Drive/drivework"
+      ]
+    },
+    "play_sound_when_agent_done": "when_hidden",
+    "show_turn_stats": true,
     "inline_assistant_model": {
       "provider": "llama.cpp",
       "model": "(fm)apple",
       "enable_thinking": false
     },
     "profiles": {
+      "chat": {
+        "name": "Chat",
+        "tools": {
+          "ask_user": false,
+          "diagnostics": true,
+          "list_directory": false,
+          "read_file": true,
+          "skill": true
+        },
+        "enable_all_context_servers": false,
+        "context_servers": {
+          "DeepWiki": {
+            "tools": {
+              "read_wiki_structure": true,
+              "read_wiki_contents": true,
+              "ask_wiki_question": false
+            }
+          }
+        }
+      },
       "minimal": {
         "name": "Minimal",
         "tools": {
-          "ask_user": false
+          "diagnostics": true,
+          "spawn_agent": false,
+          "skill": true,
+          "read_file": true,
+          "ask_user": true
         },
         "enable_all_context_servers": false,
         "context_servers": {}
@@ -109,10 +154,10 @@
       }
     },
     "default_profile": "minimal",
-    "thinking_display": "always_expanded",
+    "thinking_display": "preview",
     "default_model": {
-      "provider": "mistral",
-      "model": "codestral-latest",
+      "provider": "llama.cpp",
+      "model": "ling",
       "enable_thinking": false
     },
     "threads_sidebar": {
@@ -122,17 +167,17 @@
     "favorite_models": [
       {
         "provider": "llama.cpp",
-        "model": "qwen4",
+        "model": "qwen",
         "enable_thinking": false
       },
       {
         "provider": "llama.cpp",
-        "model": "(fm)apple",
+        "model": "meta",
         "enable_thinking": false
       },
       {
         "provider": "llama.cpp",
-        "model": "minicpm",
+        "model": "gemma",
         "enable_thinking": false
       }
     ],
@@ -177,6 +222,6 @@
   "theme": {
     "mode": "system",
     "light": "Ayu Light",
-    "dark": "One Dark"
+    "dark": "Vercel Dark"
   }
 }

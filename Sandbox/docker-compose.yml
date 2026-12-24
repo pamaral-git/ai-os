@@ -1,9 +1,10 @@
-# Override file for permanent directory binding | default: ~/drivework (or set DRIVEWORK_PATH) |  → `docker compose -f compose.yml -f drivework.yml up -d`
+# Override file for permanent directory binding | set DRIVE-DIR |  → `docker compose -f compose.yml -f drivework.yml up -d`
+name: Sandbox-Drive
 services:
   core:
     volumes:
       - type: bind
-        source: ${DRIVEWORK_PATH:-${HOME}/drivework}
+        source: ${DRIVE-DIR:-${HOME}/drivework}
         target: /workspace
         bind: {create_host_path: false}
     tmpfs: !override
