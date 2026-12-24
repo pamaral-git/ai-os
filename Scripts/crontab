@@ -1,0 +1,1 @@
+0 10,15,20 * * * /Users/pedroamaral/Documents/git/master/ai-os/Scripts/daily-update.sh > /Users/pedroamaral/Documents/git/master/ai-os/Scripts/daily-update.log 2>&1
