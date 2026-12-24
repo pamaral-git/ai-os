@@ -1,55 +1,62 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "update": "disable",
+  "update": "auto",
   "share": "disabled",
   "websearch": false,
   "warming": false,
   "compaction": {
     "auto": true
   },
-  "model": "local-llm/qwen4",
+  "instructions": [
+    "/Users/pedroamaral/Documents/AI-Brain/agent.md",
+  ],
+  "skills": [
+    "/Users/pedroamaral/.agents/skills/",
+    "/Users/pedroamaral/.omp/skill-sources/community-skills/",
+  ],
+  "model": "llama.cpp/qwen",
   "policies": [
     { "action": "provider.use", "resource": "*", "effect": "deny" },
-    { "action": "provider.use", "resource": "local-llm", "effect": "allow" },
+    { "action": "provider.use", "resource": "llama.cpp", "effect": "allow" },
     { "action": "websearch.use", "resource": "*", "effect": "deny" }
   ],
   "providers": {
-    "local-llm": {
-      "name": "Local (llama-swap)",
+    "llama.cpp": {
+      "name": "Llama.cpp (llama-swap)",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "http://127.0.0.1:8080/v1",
-        "apiKey": "...",
+        "apiKey": "local-only",
         "timeout": false
       },
       "models": {
-        "flint": {
-          "name": "Flint A2.5B (40B MoE)",
+        "meta": {
+          "name": "Meta Muse 1.5-30B",
           "limit": { "context": 65000, "output": 8192 },
-          "capabilities": { "tools": true, "input": ["text"], "output": ["text"] }
+          "capabilities": { "tools": true, "input": ["text", "image", "video"], "output": ["text"] }
         },
-        "qwen4": {
-          "name": "Qwen 4 MoE A3B (35B)",
-          "limit": { "context": 45960, "output": 8192 },
-          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] }
+        "qwen": {
+          "name": "Qwen 4 A3B-35B",
+          "limit": { "context": 65536, "output": 8192 },
+          "capabilities": { "tools": true, "input": ["text", "image", "video"], "output": ["text"] }
         },
-        "gemma4": {
-          "name": "Gemma 4 A4B (25B MoE)",
+        "gemma": {
+          "name": "Gemma 4 A4B-25B",
           "limit": { "context": 49152, "output": 8192 },
-          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] }
+          "capabilities": { "tools": true, "input": ["text", "image", "audio", "video"], "output": ["text"] }
         },
         "inkling": {
-          "name": "Inkling A3B (26B MoE)",
-          "limit": { "context": 32000, "output": 8192 },
+          "name": "Inkling A3B-26B",
+          "limit": { "context": 65536, "output": 8192 },
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] }
         },
         "minicpm": {
-          "name": "MiniCPM 5 A2.5B (15B MoE)",
+          "name": "MiniCPM 5 A2.5B-15B",
           "limit": { "context": 95000, "output": 8192 },
           "capabilities": { "tools": true, "input": ["text"], "output": ["text"] }
         },
         "ling": {
-          "name": "Ling A1B (8B MoE)",
+          "name": "Ling A1B-8B MoE)",
           "limit": { "context": 70500, "output": 8192 },
           "capabilities": { "tools": true, "input": ["text"], "output": ["text"] }
         },
@@ -57,7 +64,80 @@
           "name": "Gemma 8B-E4B",
           "limit": { "context": 85800, "output": 8192 },
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] }
+        },
+        "minicpmV": {
+          "name": "MiniCPM-V 1B",
+          "limit": { "context": 95500, "output": 8192 },
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] }
         }
+      }
+    }
+  },
+  "mcp": {
+    "servers": {
+      "SearchXNG": {
+        "type": "remote",
+        "url": "http://localhost:8765/mcp",
+      		"headers": {
+      			"Content-Type": "application/json",
+      			"Accept": "application/json, text/event-stream"
+      			},
+        "disabled": true
+      },
+      "DeepWiki": {
+        "type": "remote",
+        "url": "https://mcp.deepwiki.com/mcp",
+        "disabled": true
+      },
+      "YFinance": {
+        "type": "remote",
+        "url": "https://gateway.mcpservers.org/yahoo-finance/mcp",
+        "disabled": true
+      },
+      "Awesome": {
+        "type": "remote",
+        "url": "https://www.context-awesome.com/api/mcp",
+        "disabled": true
+      },
+      "DuckDuckGo": {
+        "type": "local",
+        "command": ["/Users/pedroamaral/.venv/bin/ddgs", "mcp"],
+        "disabled": true
+      },
+      "Context": {
+        "type": "local",
+        "command": ["/Users/pedroamaral/.bun/bin/context", "serve", "--http", "8760"],
+        "disabled": true
+      },
+      "Hex": {
+        "type": "local",
+        "command": ["/Users/pedroamaral/.local/bin/hex", "mcp"],
+        "disabled": true
+      },
+      "Snippets": {
+        "type": "local",
+        "command": ["/Applications/SnippetsLab.app/Contents/Helpers/lab", "mcp"],
+        "disabled": true
+      },
+      "Repomix": {
+        "type": "local",
+        "command": ["repomix", "--mcp", "-y"],
+        "disabled": true
+      },
+      "Agent-Browser": {
+        "type": "local",
+        "command": ["agent-browser", "mcp", "--tools", "all"],
+        "disabled": true
+      },
+      "Browser": {
+        "type": "local",
+        "command": ["/Users/pedroamaral/.agents/browser-mcp/node_modules/@browsermcp/mcp/dist/index.js"],
+        "disabled": true
+      },
+      "Firecrawl": {
+        "type": "local",
+        "command": ["~/.cargo/bin/firecrawl-local", "mcp"],
+        "disabled": true
       }
     }
   }

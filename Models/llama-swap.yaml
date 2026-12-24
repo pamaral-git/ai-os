@@ -22,7 +22,7 @@ macros:
 # - MODEL CAPABILITIES
   "mmproj": "--image-min-tokens 1024 --mmproj ${root}"
   "tool": "--tools all --allow-unauthenticated-tools --agent --ui-mcp-proxy --ui-mcp-proxy-allow-private-urls --mcp-servers-config /Users/pedroamaral/Documents/AI-Llama/mcpServersStdio.json"
-  "stdio": "--mcp-servers-config ${conf}/mcp-stdio.json" # - Default Off stdio for loading speed (contains every mcp)
+  "stdio": "--mcp-servers-config ${conf}/mcp-stdio.json" # - Default No stdio for loading speed (contains every mcp)
   "reason": "--flash-attn on --reasoning-preserve"
 # - MODELS SPECIFIC PARAMETERS
   "set": "--jinja -ngl 99 -t 4 -tb 4 -b 2048 --ctx-checkpoints 4"
@@ -133,7 +133,7 @@ models:
 
 # - DENSE MODELS SECTION
   meta:
-    name: "Meta Muse 1.5"
+    name: "Meta Muse 1.5-30B"
     aliases: ["Muse-Glimmer"]
     description: "Muse Glimmer 1.5 30B"
     capabilities:
@@ -146,42 +146,21 @@ models:
         temperature: 1.0
         top_p: 0.95
         top_k: 64
-        reasoning_budget: 9000
+        reasoning_budget: 9500
         reasoning_effort: "high"
     cmd: |
-      ${bin} --host 127.0.0.1 --port ${PORT} ${set}
-      -m ${root}/muse-glimmer-1.5-30B-GSQ-RCO-IQ3_S.gguf ${tool}
+      ${bin} --host 127.0.0.1 --port ${PORT}
+      --jinja -ngl 99 -t 4 -tb 4 -b 2048 --ctx-checkpoints 0
+      -m ${root}/muse-glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf ${tool}
       ${mmproj}/.mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf --no-mmproj-offload -ub 256
       --model-draft ${root}/.dflash-muse-glimmer-1.5-GSQ-RCO.gguf
       --spec-type draft-dflash2 --spec-draft-n-max 6
       -c 65536 -ctk q8_0 -ctv q8_0 ${1-slot} ${reason}
     unloadTimeout: 70
 
-  smolswarm:
-    name: "Smol Swarm"
-    aliases: ["qwen-swarm-9b-"]
-    description: "Smol Swarm (Qwen 3.5 9B)"
-    capabilities:
-      in: [text, image]
-      out: [text]
-      tools: true
-      context: 75000
-    filters:
-      setParams:
-        temperature: 1.0
-        top_p: 0.95
-        top_k: 64
-        reasoning_budget: 15000
-    cmd: |
-      ${bin} --host 127.0.0.1 --port ${PORT} ${set}
-      -m ${root}/smolswarm-9b-Q8.gguf ${tool}
-      ${mmproj}/.mmproj-smolswarm-9b-Q8.gguf -ub 256 
-      -c 75000 ${cache-q8} ${1-slot} ${reason}
-    unloadTimeout: 70
-
 # - MIXTURE OF EXPERT MODELS SECTION
   inkling:
-    name: "Inkling A3B"
+    name: "Inkling A3B-26B"
     aliases: ["Inkling-Mini-A3B"]
     description: "Multimodal 26B MoE A3B"
     capabilities:
@@ -206,7 +185,7 @@ models:
     unloadTimeout: 70
 
   flint:
-    name: "Flint A2.5B"
+    name: "Flint A2.5B-40B"
     aliases: ["Flint-A2.5B"]
     description: "Flint 1.1 40B A2.5B"
     capabilities:
@@ -227,7 +206,7 @@ models:
     unloadTimeout: 70
 
   qwen:
-    name: "Qwen 4 MoE A3B"
+    name: "Qwen 4 A3B-35B"
     aliases: ["Qwen-4-A3B"]
     description: "35B MoE A3B"
     capabilities:
@@ -258,7 +237,7 @@ models:
     unloadTimeout: 70
 
   gemma:
-    name: "Gemma 4 A4B"
+    name: "Gemma 4 A4B-25B"
     aliases: ["Gemma-4-A4B"]
     description: "25B MoE A4B Gemma 4 Multimodal"
     capabilities:
@@ -278,7 +257,7 @@ models:
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} -ub 512 --cache-ram 256
       -m ${root}/gemma-4-26B-A4B-it-heretic.Q4_K_S.gguf
-      ${mmproj}/.mmproj-gemma-4.gguf ${tool} ${try}
+      ${mmproj}/.mmproj-gemma-4.gguf ${tool} 
       ${set} -c 49152 ${cache-q4} ${1-slot}
     unloadTimeout: 70
 
@@ -302,7 +281,7 @@ models:
         reasoning_budget: 15000
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${set}
-      -m ${root}/minicpm5-15b-a2.5b-q4.gguf ${tool} ${try}
+      -m ${root}/minicpm5-15b-a2.5b-q4.gguf ${tool} 
       -c 65536 ${cache-q5} ${1-slot} ${reason} -ub 512
       --cache-ram 256 --min-p 0.0 --repeat-penalty 1.5
     unloadTimeout: 70
@@ -324,7 +303,7 @@ models:
         reasoning_budget: 20000
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/ling-3-tiny-heretic.gguf ${tool} ${try}
+      -m ${root}/ling-3-tiny-heretic.gguf ${tool} 
       ${set} ${cache-q5} -c 70500 ${2-slot} ${1-ram}
     ttl: 1000
     unloadTimeout: 35
@@ -410,7 +389,7 @@ models:
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
       -m ${root}/gemma-4-E4B-it-heretic.gguf ${tool}
-      ${mmproj}/.mmproj-gemma-4-e4b.gguf ${1-ram} ${try}
+      ${mmproj}/.mmproj-gemma-4-e4b.gguf ${1-ram} 
       ${set} -c 85800 ${cache-q8} ${1-slot}
     unloadTimeout: 70
 
@@ -433,7 +412,7 @@ models:
         enable_thinking: True
     cmd: |
       ${bin} --host 127.0.0.1 --port ${PORT} ${reason}
-      -m ${root}/minicpm-vl-4.7-1b-heretic.gguf ${tool} ${try}
+      -m ${root}/minicpm-vl-4.7-1b-heretic.gguf ${tool} 
       ${mmproj}/.mmproj-minicpm-4.7-1b.gguf ${set} ${cache-q8}
       ${2-slot} -c 95500 --min-p 0.0 --repeat-penalty 1.15
     ttl: 900
@@ -453,7 +432,6 @@ matrix:
     c1b: minicpmV
 # - AID LOCAL MODELS
     lfm: (gen)lfm-audio
-    swr: smolswarm
     img: (gen)qwen
     cmf: (gen)comfyUI
     asr: (gen)audio
@@ -476,5 +454,3 @@ matrix:
     exp: "+alt & (ink | flt | gem | img)"
     xmx: "+aid & (c1b | g4e)"
     xsm: "+alt & (lng | cpm)"
-# - SET MODEL SWARM
-    bee: "+afm & swr"

@@ -1,0 +1,289 @@
+modelRoles:
+  web: searchXNG
+  default: llama.cpp/qwen
+  personal: llama.cpp/meta
+  coder: llama.cpp/inkling
+  memory: llama.cpp/minicpmV
+  vision: llama.cpp/gemma
+  task: llama.cpp/minicpm
+  advisor: llama.cpp/qwen
+  judge: llama.cpp/gemmaE
+  smol: llama.cpp/ling
+  plan: llama.cpp/qwen
+  slow: llama.cpp/meta
+symbolPreset: nerd
+composer:
+  shape: box
+  tokenRate: true
+  bar:
+    - mode
+    - path
+    - cache_hit
+    - token_total
+    - session
+    - cache
+    - status
+  providerIcon: false
+theme:
+  dark: basalt
+  light: dark-volcanic
+setupVersion: 3
+display:
+  pinnedAgents: full
+  usage:
+    items:
+      - turn.time
+      - turn.tokens
+      - turn.cost
+      - request.stamp
+      - request.input
+      - request.output
+      - request.cache
+      - request.ttft
+      - request.rate
+      - request.delta
+  subagentLivePreview: true
+  cacheMissMarker: true
+  requestStatusDelaySeconds: 120
+proseOnlyThinking: true
+steeringMode: all
+tools:
+  approvalMode: write
+  format: auto
+  restrictedFolders:
+    - /Users/pedroamaral/Documents/.secret/
+  xdev: false
+  approval:
+    bash: prompt
+    read: allow
+    eval: prompt
+    computer: prompt
+    browser: deny
+    edit: prompt
+    write: prompt
+    web_search: prompt
+    lsp: allow
+    # - MCP Allow Section
+    mcp-firecrawl: allow
+    mcp__context_get_docs: allow
+    mcp__context7_query_docs: allow
+    mcp__awesome_get_awesome_items: allow
+    mcp__deepwiki_ask_wiki_question: allow
+    mcp__deepwiki_read_wiki_contents: allow
+    mcp__deepwiki_read_wiki_structure: allow
+    mcp__context7_resolve_library_id: allow
+    mcp__duckduckgo_fetch_content: allow
+    mcp__repomix_generate_skill: allow
+    mcp__repomix_pack_codebase: allow
+    mcp__repomix_attach_packed_output: allow
+    mcp__repomix_read_repomix_output: allow
+    mcp__repomix_grep_repomix_output: allow
+    mcp__searchxng_searxng_health: allow
+    mcp__searchxng_image_search: allow
+    mcp__thinking_sequentialthinking: allow
+    mcp__searchxng_web_search: allow
+    mcp__searchxng_news_search: allow
+    mcp__youtube_get_available_languages: allow
+    mcp__youtube_get_timed_transcript: allow
+    mcp__youtube_get_transcript: allow
+    mcp__youtube_get_video_info: allow
+    mcp__time_get_current_time: allow
+    mcp__time_convert_time: allow
+bash:
+  allowCompoundCommands: true
+  patterns:
+    - match: "mise update"
+      approval: allow
+    - match: "rm -rf *"
+      approval: deny
+    - match: "source .venv/bin/activate; yt-dlp *"
+      approval: allow
+    - match: "*ls*"
+      approval: allow
+  gitGuard: true
+
+error:
+  notify: "on"
+compaction:
+  enabled: true
+  asyncEnabled: false
+  midTurnEnabled: false
+  methodOrder:
+    - shake
+    - snapcompact
+    - soft
+  thresholdPercent: 90
+  handoffSaveToDisk: true
+  dropUseless: true
+  experimentalContextManagement: true
+  idleTimeoutSeconds: 600
+memory:
+  backend: "local"
+autolearn:
+  enabled: false
+checkpoint:
+  enabled: true
+security:
+  enabled: true
+plan:
+  enabled: true
+  defaultOnStartup: false
+  autosave: true
+task:
+  eager: default
+  enableEffort: true
+  maxConcurrency: 2
+  maxRecursionDepth: 0
+  agentModelOverrides:
+    life-agent: llama.cpp/inkling
+    recursive-loop: llama.cpp/qwen
+    task: llama.cpp/minicpm
+    sonic: llama.cpp/minicpmV
+    scout: llama.cpp/ling
+  agentAdvisor:
+    recursive-loop: llama.cpp/meta
+    life-agent: llama.cpp/qwen
+commands:
+  enableClaudeProject: false
+  enableOpencodeProject: true
+providers:
+  baseUrl: http://127.0.0.1:8080
+  autoThinkingMaxEffort: xhigh
+  anthropic:
+    cacheKeepalive: false
+  webKeyless: false
+  openai-codex:
+    daybreak: false
+exa:
+  enabled: false
+searxng:
+  enabled: true
+  endpoint: http://searxng-engine:8080
+secrets:
+  enabled: on
+retry:
+  modelFallback: true
+  enabled: true
+  fallbackChains:
+    default:
+      - llama.cpp/inkling
+      - llama.cpp/flint
+    personal:
+      - llama.cpp/inkling
+      - llama.cpp/qwen
+    coder:
+      - llama.cpp/qwen
+    vision:
+      - llama.cpp/qwen
+      - llama.cpp/gemmaE
+    advisor:
+      - llama.cpp/inkling
+    judge:
+      - llama.cpp/ling
+    smol:
+      - llama.cpp/minicpmV
+    plan:
+      - llama.cpp/inkling
+    slow:
+      - llama.cpp/qwen
+  maxRetries: 2
+find:
+  enabled: "on"
+computer:
+  enabled: true
+github:
+  enabled: true
+grep:
+  contextBefore: 1
+cycleOrder: []
+collab:
+  autoStart: control
+  displayName: Mac
+stt:
+  enabled: true
+  submitTrigger: never
+power:
+  sleepPrevention: display
+marketplace:
+  autoUpdate: auto
+update:
+  channel: stable
+  auto: true
+spelling:
+  autocorrect: "off"
+  autocomplete: "off"
+snapcompact:
+  toolResults: true
+  shape: 5x8-bw
+  systemPrompt: none
+hindsight:
+  bankId: Global Memory
+  autoRecall: false
+  apiUrl: http://127.0.0.1:8878
+  apiToken: local
+skills:
+  enableSkillCommands: true
+statusLine:
+  preset: custom
+  transparent: true
+  contextLine: embedded
+  compactThinkingLevel: true
+disabledProviders:
+  - claude
+  - github
+  - codex
+  - gemini
+  - opencode
+  - claude-plugins
+emojiAutocomplete: false
+defaultThinkingLevel: auto
+prewalk:
+  enabled: false
+disabledExtensions:
+  - skill:... # - find skills on ai-os/Skills/
+enabledProviders: []
+extendedContext: true
+edit:
+  mode: hashline
+generate_image:
+  enabled: true
+speechgen:
+  enabled: true
+completion:
+  notify: on
+terminal:
+  showProgress: true
+tui:
+  codeFrame: true
+temperature: -1
+images:
+  urls:
+    backends:
+      - provider-files
+      - tailscale
+      - google-drive
+      - cloudflared
+      - litterbox
+followUpMode: all
+interruptMode: immediate
+steeringTarget: steer
+toolInterceptor:
+  enabled: false
+ask:
+  timeout: 120
+recap:
+  idleSeconds: 600
+eval:
+  tools:
+    enabled: false
+astGrep:
+  enabled: true
+todo:
+  eager: always
+  backend: native
+tasks:
+  todoClearDelay: 0
+mcp:
+  notifications: true
+usage:
+  refreshInterval: 30s

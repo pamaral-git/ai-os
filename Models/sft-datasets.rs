@@ -3,6 +3,14 @@
 //! Converts every remaining (non `SFT_`) dataset folder into an MLX-LM ready
 //! chat-SFT dataset: data/train/valid/test .jsonl plus an `sft_config.yaml`.
 //! FIXED: test.jsonl no longer empty (was causing IndexError in mlx_lm)
+//! 
+//! Cargo.toml
+//! [packages]
+//! name = "sft-builder";  version = "0.1.0"; edition = "2021"
+//! [dependencies]
+//! anyhow; clap; csv; rand; serde; serde_json; walkdir; parquet
+//! [features]
+//! default = ["parquet"]
 
 use std::{
     fs::{self, File},
